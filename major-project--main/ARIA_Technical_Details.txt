@@ -1,0 +1,262 @@
+ARIA v3.0 - END-TO-END TECHNICAL DETAILS
+=========================================
+
+
+1. SYSTEM ARCHITECTURE OVERVIEW
+---------------------------------
+
+ARIA (Automated River and Landscape Intelligence Analyst) is a desktop application built using a two-process architecture. The frontend is built using Electron.js which creates a native desktop window and renders the user interface using HTML, CSS, and JavaScript. The backend is a FastAPI web server running on Python 3.11 using Uvicorn as the ASGI server, accessible at http://127.0.0.1:8000. The frontend communicates with the backend using standard HTTP requests through the browser Fetch API. When the Electron app starts, the main process automatically spawns the FastAPI server as a child process and polls it every second until it responds, then opens the application window. All machine learning inference, data processing, and file operations happen on the backend. The frontend only handles display, user interaction, and chart rendering.
+
+
+2. TECHNOLOGY STACK
+--------------------
+
+Backend Technologies:
+- Language: Python 3.11
+- Web Framework: FastAPI 0.110+
+- ASGI Server: Uvicorn with Watchfiles for auto-reload
+- Deep Learning Framework: PyTorch 2.x (CPU backend)
+- Segmentation Library: segmentation-models-pytorch 0.3+
+- Raster File I/O: Rasterio 1.3+
+- Geospatial Processing: GeoPandas 0.14+ and Shapely 2.x
+- Auxiliary Machine Learning: XGBoost 2.x and scikit-learn 1.4+
+- Image Processing: OpenCV 4.x and Pillow 10.x
+- Numerical Computing: NumPy 1.26+ and SciPy 1.12+
+- Local LLM Integration: Ollama (runs locally, no internet required)
+- Environment Config: python-dotenv 1.x
+
+Frontend Technologies:
+- Desktop Shell: Electron.js version 28.x
+- Runtime: Node.js version 18.x
+- Charts and Graphs: Chart.js version 4.4.0
+- Interactive Maps: Leaflet.js version 1.9.4
+- Hand Gesture Recognition: MediaPipe Hands (loaded via CDN)
+- Styling: Custom CSS with glassmorphism design theme
+- HTTP Communication: Vanilla JavaScript Fetch API
+
+
+3. DIRECTORY STRUCTURE
+-----------------------
+
+The project is located at C:\caira\encroachment_detection\ and is organized as follows:
+
+The backend folder contains main.py which is the FastAPI application entry point, config.py which defines all file paths and constants, and a src folder containing all processing modules. Inside src there is preprocessing.py for satellite image loading and normalization, train.py for the U-Net training pipeline, predict.py for running inference on satellite images, change_detection.py for computing temporal statistics, generate_validation_samples.py for creating government LULC validation cards, and xai.py for explainability features.
+
+The data folder inside backend contains a landsat subfolder with files named LS_1995.tif through LS_2020.tif, a sentinel2 subfolder with files named S2_2017.tif through S2_2024.tif, and an outputs folder containing predictions (pred_1995.tif through pred_2024.tif), validation images, XAI heatmaps, and generated reports.
+
+The datasets folder at the root level contains nine Survey of India LULC shapefiles covering three districts (Bangalore Rural, Bangalore Urban, Mandya) across three time periods (2005-06, 2011-12, 2015-16).
+
+The frontend folder contains main.js which is the Electron main process, package.json, preload.js which bridges the main and renderer processes, and a renderer folder containing index.html, a css folder with glass.css for the glassmorphism theme, and a js folder containing api.js, app.js, nav.js, toast.js, particles.js, gesture.js, and a pages subfolder with one JavaScript file per page.
+
+
+4. CONFIGURATION
+-----------------
+
+The config.py file defines all global constants used across the application. The area of interest (AOI) covers latitude 12.7 to 13.3 degrees North and longitude 77.2 to 77.8 degrees East, which represents the Arkavathi watershed in Karnataka. Landsat data covers years 1995 to 2020 and Sentinel-2 data covers years 2017 to 2024. The model uses 6 classes numbered 0 through 5 representing Background, Water/River, Forest, Agricultural, Wetland, and Urban/Built-up respectively. The standard image size is 512x512 pixels for the full AOI and 256x256 pixels for individual training patches.
+
+
+5. DATA PIPELINE
+-----------------
+
+Satellite Imagery Processing:
+
+Raw satellite TIFF files are loaded using Rasterio. For Landsat files, bands 3, 2, and 1 are used as Red, Green, and Blue channels respectively. For Sentinel-2 files, bands 4, 3, and 2 are used as Red, Green, and Blue. Each channel is stretched using 1st to 99th percentile normalization to handle outliers. Values are clipped to the range 0 to 1 and scaled to unsigned 8-bit integers (0 to 255). A median blur with kernel size 5 is applied to reduce sensor noise. The output is a 512x512x3 RGB numpy array representing the full AOI.
+
+LULC Shapefile Processing:
+
+The Survey of India shapefiles contain polygon features with two description fields DESCR_1 and DESCR_2. A custom classification function maps these text labels to numeric class IDs. Polygons with DESCR_1 containing "Wetland" or "Waterbodies" and DESCR_2 containing "River" or "Stream" are mapped to Class 1 (Water). Polygons with DESCR_2 containing "Inland wetland" are mapped to Class 4 (Wetland). Polygons with DESCR_1 containing "Forest" are mapped to Class 2. Polygons with DESCR_1 containing "Agriculture", "Grass", or "Grazing" are mapped to Class 3 (Agricultural). Polygons with DESCR_1 containing "Builtup" are mapped to Class 5 (Urban). All other polygons are mapped to Class 0 (Background).
+
+The shapefiles are rasterized using the rasterio.features.rasterize function onto a 512x512 pixel grid aligned to the AOI bounding box. All nine shapefiles are processed and merged with data from 2005-06 filled first, then 2011-12 overwriting background pixels, then 2015-16 overwriting with the most recent data as highest priority.
+
+
+6. DEEP LEARNING MODEL
+-----------------------
+
+Architecture:
+
+The segmentation model is a U-Net with a ResNet-50 encoder implemented using the segmentation-models-pytorch library. The input is a 256x256x3 RGB satellite image patch. The ResNet-50 encoder, pretrained on ImageNet, extracts hierarchical feature maps at four scales. The spatial resolution reduces from 256 to 128 to 64 to 32 to 16 pixels while the number of feature channels increases from 64 to 256 to 512 to 1024 to 2048. The U-Net decoder uses transposed convolutions and skip connections from the encoder to progressively upsample back to the original resolution. Skip connections preserve fine spatial detail that would otherwise be lost during downsampling. The final 1x1 convolution layer produces 6 output channels, one per class. Argmax over the channel dimension produces the final per-pixel class prediction map of shape 256x256.
+
+Training Configuration:
+
+The loss function is weighted cross-entropy where class weights are computed as the inverse of class frequency in the training data, giving higher penalty for misclassifying rare classes like Wetland and Water. The optimizer is AdamW with initial learning rate 1e-4 and weight decay 1e-4. The learning rate scheduler is OneCycleLR with maximum learning rate 1e-3 over 50 epochs. Batch size is 4 patches per step. Training uses PyTorch CPU backend on a standard Intel multi-core processor with 16GB RAM. Gradient checkpointing is enabled to reduce memory usage during the backward pass on CPU.
+
+Data augmentation applied during training includes random horizontal flip, random vertical flip, random rotation up to plus or minus 15 degrees, random brightness and contrast jitter, and random Gaussian noise injection to improve model robustness.
+
+Training Data Generation:
+
+For each year in the dataset, the 512x512 satellite image and corresponding 512x512 LULC mask are sliced into 256x256 patches using a sliding window with stride of 64 pixels. Only patches where more than 10 percent of pixels have a valid (non-background) class label are kept for training. This generates approximately 2000 to 5000 patches per year. Combined across all 30 years, the total dataset contains approximately 60000 training samples.
+
+Evaluation Metrics:
+
+Intersection over Union (IoU) is computed per class as the number of true positive pixels divided by the sum of true positive, false positive, and false negative pixels. Mean IoU is the average IoU across all five foreground classes (excluding background). Pixel accuracy is the fraction of correctly classified pixels over all pixels. F1 score per class is computed as 2 times precision times recall divided by the sum of precision and recall. A 6x6 confusion matrix shows the distribution of predicted versus actual classes.
+
+Auxiliary XGBoost Classifier:
+
+An XGBoost classifier is trained alongside the U-Net to provide supplementary confidence scores. Input features include mean values of R, G, B channels per patch, approximate NDVI computed from the RGB channels, texture statistics such as standard deviation and entropy from the Gray Level Co-occurrence Matrix, and normalized spatial coordinates. The output is a probability vector of length 6, one value per class. This is displayed alongside the U-Net prediction as an additional confidence indicator.
+
+
+7. FASTAPI BACKEND
+-------------------
+
+Application Startup:
+
+When the FastAPI application starts, it loads the U-Net model weights from the best_model.pth file, loads the XGBoost model from xgb_model.pkl, loads precomputed statistics from a JSON file, loads validation sample metadata from validation_meta.json, checks whether Ollama is running on localhost port 11434, and logs the system readiness status.
+
+API Endpoints:
+
+GET /api/status returns the overall system status including whether the U-Net model is trained, whether XGBoost is trained, whether statistics are available, whether the LLM is available, the list of available LLM models, the number of data years, and counts of Landsat files, Sentinel-2 files, and prediction files.
+
+GET /api/stats returns the complete yearly encroachment statistics including class areas in square kilometers for each year from 1995 to 2024, annual change rates per class, and net area loss per class over the full study period.
+
+GET /api/predictions/{year} returns a base64-encoded JPEG image showing the model's prediction overlay on the satellite image for the specified year.
+
+GET /api/satellite/{year} returns a base64-encoded JPEG of the true-color satellite image for the specified year.
+
+GET /api/validation_samples returns a list of five objects, one per land cover class. Each object contains the class name, representative latitude and longitude, match percentage with government LULC, number of government-verified pixels, the data source label, and base64-encoded versions of the photo card image, raw satellite image, LULC visualization image, and model prediction image.
+
+GET /api/lulc_map returns a GeoJSON object containing all LULC polygon features for display as an overlay on the Leaflet map.
+
+GET /api/change_map/{year1}/{year2} returns a pixel-level change detection image highlighting areas that changed class between the two specified years.
+
+POST /api/detect accepts a multipart form upload of a satellite image and returns the predicted class mask, percentage of each class in the image, per-class confidence scores, and XGBoost probability values.
+
+POST /api/chat accepts a JSON body with the user message and conversation history, forwards the request to the locally running Ollama LLM with an ARIA-specific system prompt injected, and returns the model's natural language response.
+
+GET /api/xai/{year} returns GRAD-CAM heatmap and SHAP feature importance plots as base64-encoded JPEG images for the specified year.
+
+POST /api/generate_report accepts year range and format parameters and returns a structured JSON report containing executive summary, encroachment statistics tables, year-by-year class areas, and geographic hotspot coordinates.
+
+
+8. CHANGE DETECTION MODULE
+----------------------------
+
+For each consecutive pair of years, the two prediction raster files are loaded and compared pixel by pixel. A change mask is created where the class label differs between the two years. A 6x6 transition matrix counts how many pixels changed from each source class to each destination class. The pixel area in square kilometers is computed by dividing the total AOI area (approximately 0.6 degrees latitude by 0.6 degrees longitude, roughly 4500 square kilometers) by the total number of pixels (512 multiplied by 512 equals 262144). Key derived statistics include the urban expansion rate per year in square kilometers, total water body area lost from 1995 to 2024, total forest cover lost over the study period, and geographic hotspots identified as spatial clusters of Water-to-Urban or Forest-to-Urban transition pixels.
+
+
+9. EXPLAINABILITY MODULE
+-------------------------
+
+GRAD-CAM (Gradient-weighted Class Activation Mapping):
+
+GRAD-CAM is implemented by registering a hook on the final convolutional layer of the ResNet-50 encoder. During a forward pass of the input satellite image, the gradients of the target class score with respect to the feature maps at that layer are captured. These gradients are globally average-pooled to produce a weight vector. The feature maps are then weighted by these values and summed across channels. A ReLU activation removes negative values. The resulting heatmap is resized to 256x256 and overlaid on the satellite image using a color scale where blue indicates low model attention and red indicates high model attention. This shows exactly which regions of the image the model focused on when making its classification decision.
+
+SHAP Feature Importance:
+
+SHAP (SHapley Additive exPlanations) values are computed using the XGBoost TreeExplainer on the auxiliary classifier. Features include spectral statistics (mean R, G, B, approximate NDVI), texture statistics (standard deviation, entropy), and spatial coordinates. The mean absolute SHAP value per feature is computed across multiple sample patches. A horizontal bar chart visualizes which input features had the greatest influence on the model's land cover classification predictions.
+
+
+10. VALIDATION SAMPLE GENERATION
+----------------------------------
+
+For each of the five land cover classes, the system generates a representative government-validated satellite card. First, the full 512x512 AOI LULC mask is built by rasterizing all nine Survey of India shapefiles. A sliding window search with stride of 64 pixels finds the top five 256x256 patches with the highest density of pixels belonging to the target class, avoiding geographic overlap between classes. For each candidate patch, a real 256x256 satellite tile is fetched from the ESRI World Imagery tile server using the tile URL format https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{zoom}/{y}/{x}. Each tile is scored for visual match with the expected land class. For Water, the score rewards blue and dark pixels. For Forest, it rewards dark green pixels. For Agricultural, it rewards medium brightness with texture. For Wetland, it rewards green-blue dominated areas. For Urban, it rewards high structural variance. Fallback coordinates for known locations of each class are also checked. The best-scoring tile is selected and the government LULC polygon is rasterized onto the tile to draw a boundary contour. The final photo card is saved as a JPEG with a label bar showing the class name and coordinates.
+
+
+11. ELECTRON FRONTEND
+----------------------
+
+Process Architecture:
+
+The Electron application runs in two separate processes. The main process runs in Node.js and has access to the operating system. It creates the BrowserWindow, spawns the FastAPI backend as a child process, handles inter-process communication events such as minimize, maximize, and close, and shows save dialogs for file downloads. The preload script creates a safe bridge called window.electronAPI that exposes only the specific IPC functions the renderer needs. The renderer process runs in a sandboxed web context with contextIsolation enabled and has no direct access to Node.js. All UI rendering, chart drawing, map display, and API communication happens in the renderer.
+
+Content Security Policy:
+
+The application enforces a strict Content Security Policy in the HTML head. Scripts are only allowed from the application itself, inline scripts, and specific CDN domains for Chart.js, Leaflet.js, and MediaPipe. Images are allowed from the application, data URIs, blob URLs, the backend at 127.0.0.1:8000, and OpenStreetMap tile servers. Media and worker sources are restricted to the application and blob URLs. Network connections are only allowed to the local backend and the Google Storage CDN for MediaPipe model weights.
+
+Navigation System:
+
+The application uses a single-page architecture. The sidebar contains seven navigation buttons for Home, Statistics, Detect, Map Intel, Explainability, ARIA Chat, and Reports. Clicking a button adds the active CSS class to the button and shows the corresponding page div while hiding all others. Each page has an initialization function that is called the first time the user visits it. The functions are initHome, initData, initDetect, initTimeline, initXAI, initAssistant, and initReports.
+
+
+12. FRONTEND PAGES
+-------------------
+
+Home Page:
+
+The home page displays an API connection status badge in the title bar showing CONNECTED or CONNECTING based on the /api/status response. A Leaflet.js map shows the Arkavathi AOI boundary as a rectangle overlay on OpenStreetMap tiles. A statistics strip shows counts of data years, model status, and available years. The main feature is the Government Dataset Validation Samples section which shows five horizontal cards, one for each land cover class. Each card shows the real satellite tile as a hero image, a GOV. VERIFIED badge, the match percentage with Survey of India ground truth, the geographic coordinates of the sample, and the SOI source period label.
+
+Statistics Page:
+
+The statistics page uses Chart.js to render a line chart showing the area in square kilometers for each of the five land cover classes from 1995 to 2024. Each class has its own colored line. A bar chart shows the annual encroachment rate per class. Summary cards show the total area lost for Water, Forest, Wetland, and Agricultural classes over the full study period. A transition matrix heatmap shows which class conversions were most common.
+
+Detect Page:
+
+The detect page has a drag-and-drop image upload zone where the user can upload any satellite image. After clicking Detect, the image is sent to POST /api/detect and the results show the original image alongside the colored prediction overlay, a pie chart of class percentages, per-class confidence bars, and XGBoost probability scores.
+
+Map Intel Page:
+
+The Map Intel page shows a full-screen interactive Leaflet.js map. The base layer is OpenStreetMap. Layer overlays include the SOI LULC polygons displayed as colored GeoJSON polygons, the model prediction raster for the selected year, and a change detection overlay. A year slider from 1995 to 2024 updates both the satellite image and prediction overlay in real time. Layer toggle buttons allow the user to show or hide each overlay independently.
+
+Explainability Page:
+
+The explainability page shows GRAD-CAM heatmaps and SHAP feature importance plots for a selected year. It also shows the full validation samples panel with the three-panel comparison (satellite, government LULC, model prediction) for each class, along with quantitative match percentages.
+
+ARIA Chat Page:
+
+The chat page provides a conversational interface powered by a locally running Ollama large language model (llama3.2:1b). Messages are sent to POST /api/chat along with the conversation history. The backend injects a system prompt that gives the model context about the Arkavathi watershed, the current encroachment statistics, and instructions to respond as ARIA. Users can ask questions like which year had the most urban expansion or what percentage of water bodies have been lost.
+
+Reports Page:
+
+The reports page allows the user to select a start and end year and generate a comprehensive encroachment report. The report includes an executive summary, a table of class areas per year, encroachment rate statistics, and a list of geographic hotspot coordinates. The report can be exported as a JSON file using the Electron save dialog.
+
+
+13. GESTURE CONTROL SYSTEM
+----------------------------
+
+The gesture control system uses the MediaPipe Hands library loaded on demand from a CDN. When the user enables gesture control by clicking the GESTURE badge in the title bar, the application requests webcam access via the browser getUserMedia API. Video frames are continuously passed to the MediaPipe Hands model which detects 21 hand landmarks in real time. The system tracks the position of the wrist landmark (landmark index 0) across the last 10 frames to compute a velocity vector. If the magnitude of the velocity exceeds a defined threshold, the direction is classified as left, right, up, or down. A left swipe navigates to the previous page, a right swipe navigates to the next page, an upward swipe scrolls the current page up, and a downward swipe scrolls the page down. A camera preview window shows the live webcam feed and the current gesture status.
+
+
+14. LOCAL LLM INTEGRATION
+--------------------------
+
+The application integrates a locally running large language model through Ollama, an open-source tool for running LLMs on consumer hardware. The model used is llama3.2:1b, a 1 billion parameter language model that runs without a GPU. Ollama exposes a REST API at http://localhost:11434/api/chat. When the user sends a message in the ARIA Chat page, the backend constructs a request that includes a system prompt describing the ARIA project context, the current encroachment statistics dynamically injected as text, the full conversation history, and the user's new message. The response is returned as a complete text string and displayed in the chat interface as a message bubble.
+
+
+15. CLASS COLOR SCHEME
+-----------------------
+
+Class 0 Background is displayed as dark grey RGB value (30, 30, 30).
+Class 1 Water and River is displayed as blue RGB value (30, 100, 255).
+Class 2 Forest is displayed as forest green RGB value (34, 139, 34).
+Class 3 Agricultural is displayed as yellow-green RGB value (255, 215, 0).
+Class 4 Wetland is displayed as teal or cyan RGB value (0, 206, 209).
+Class 5 Urban and Built-up is displayed as red-orange RGB value (200, 20, 40).
+
+These colors are consistent across all visualizations including prediction overlays, LULC maps, validation cards, comparison panels, and chart legends.
+
+
+16. SAVED MODEL FILES
+----------------------
+
+The outputs folder in the backend contains the following trained model files. The file best_model.pth stores the U-Net model weights and is approximately 100 megabytes in size. The file resume_state.pth stores the full training checkpoint including the model state, optimizer state, scheduler state, and current epoch number, allowing training to be resumed if interrupted. The file xgb_model.pkl stores the trained XGBoost auxiliary classifier. The file class_weights.npy stores the per-class loss weights computed from the training dataset class distribution. The file training_history.json stores the loss and IoU values recorded at each training epoch. The file eval_metrics.json stores the final evaluation results including IoU, accuracy, and F1 score per class on the validation set.
+
+
+17. COMPLETE DATA FLOW
+-----------------------
+
+When the user opens the ARIA application, Electron main.js starts and immediately spawns the FastAPI server using the command py -3.11 -m uvicorn main:app. The main process polls the /api/status endpoint every second. Once the backend responds successfully, the BrowserWindow is created and index.html is loaded.
+
+The renderer process initializes by calling fetchStatus which updates the API connection badge. The home page initialization function fetches /api/validation_samples and renders five satellite cards showing government-verified land cover examples.
+
+When the user navigates to the Statistics page, the initialization function fetches /api/stats and Chart.js renders the 30-year trend lines for all five land cover classes.
+
+When the user selects a year on the Map Intel page, Leaflet loads the OpenStreetMap base tiles, then requests the GeoJSON LULC overlay from /api/lulc_map and the prediction raster from /api/predictions/{year}. Both are displayed as semi-transparent overlays on the map.
+
+When the user uploads an image on the Detect page and clicks Detect, the image is sent via POST to /api/detect. The backend loads the image, runs it through the trained U-Net model, computes class percentages and confidence scores, and returns the prediction mask as a base64-encoded JPEG along with the statistics.
+
+When the user opens ARIA Chat and types a question, the message and history are sent to POST /api/chat. The backend calls the local Ollama API with the full context and returns the language model's response as plain text.
+
+When the user generates a report, POST /api/generate_report is called with the selected year range. The backend computes all statistics, formats the report as a JSON object, and returns it. The user can save it to disk using the Electron save dialog triggered through IPC.
+
+
+18. SECURITY AND PERFORMANCE
+-----------------------------
+
+Security measures include a strict Content Security Policy that blocks unauthorized script execution and external resource loading. Electron contextIsolation is enabled which prevents the renderer process from accessing Node.js APIs directly. All backend API calls are bound to 127.0.0.1 which means they are only accessible from the local machine and cannot be reached over a network. No user data, satellite images, or encroachment analysis results are sent to any external server. The LLM runs completely offline through Ollama.
+
+Performance optimizations include pre-generating all 30 prediction rasters during the training phase so they do not need to be computed on demand. Validation images are cached as high-quality JPEG files. Statistics are precomputed at startup and served from memory. The JavaScript files use version query parameters for cache busting when updated. Chart.js renders all visualizations client-side without additional server requests. Leaflet map tiles are loaded from the OpenStreetMap CDN only when the Map Intel page is opened.
+
+
+=========================================
+END OF TECHNICAL DOCUMENTATION
+ARIA v3.0 - Arkavathi Watershed Encroachment Detection System
+=========================================

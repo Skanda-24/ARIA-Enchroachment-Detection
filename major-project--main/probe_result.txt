@@ -1,0 +1,7 @@
+process.type: undefined
+process.versions.electron: 28.3.3
+global.app: undefined
+global.BrowserWindow: undefined
+global.electron: undefined
+require(electron) type: string
+builtins has electron: false

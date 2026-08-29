@@ -1,0 +1,426 @@
+VISVESVARAYA TECHNOLOGICAL UNIVERSITY
+Jnana Sangama, Belagavi
+
+Project Report on
+
+AI-Based River Encroachment Detection System (ARIA): A Local-First Geospatial
+Intelligence Platform with Deep Learning Segmentation, Explainable AI, and
+Gesture-Controlled Interface
+
+In partial fulfillment of the requirements for the award of the Degree of
+BACHELOR OF ENGINEERING
+In
+ARTIFICIAL INTELLIGENCE & MACHINE LEARNING
+
+DEPARTMENT OF ARTIFICIAL INTELLIGENCE & MACHINE LEARNING
+Global Academy of Technology
+Rajarajeshwari Nagar, Ideal Homes Township, Bangalore-560098
+2025-2026
+
+================================================================================
+
+TABLE OF CONTENTS
+
+SL NO.   CONTEXT                                          PAGE NO.
+1        Abstract                                         3
+2        Introduction                                     4
+3        Problem Statement                                5
+4        Literature Survey                                6
+5        Existing System                                  7
+6        Objective of the Proposed Research               8
+7        Proposed Methodology                             9-10
+8        Expected Outcome of the Proposed Research        11
+9        Summary                                         12
+
+================================================================================
+
+1. ABSTRACT
+
+The monitoring of river and land encroachments across ecologically sensitive
+watersheds is a critical challenge for government authorities tasked with
+enforcing land use regulations. Traditional remote sensing workflows rely on
+manual interpretation of satellite imagery, are computationally dependent on
+cloud infrastructure, and lack the explainability required for legal
+enforcement. This project presents ARIA (Automated River and Landscape
+Intelligence Analyst), a local-first geospatial AI platform designed for
+automated detection of illegal encroachments across the Arkavathi watershed,
+Karnataka, spanning 30 years of satellite imagery from 1995 to 2024.
+
+ARIA integrates a U-Net deep learning model with an EfficientNet-B0 encoder
+for pixel-level semantic segmentation across six land cover classes:
+Water/River, Forest, Agricultural Land, Wetland, Urban/Built-up, and
+Background. Temporal change detection is performed by comparing annual
+prediction masks, and encroachment is flagged when protected land classes
+transition to Urban between any two study years. An XGBoost classifier performs
+secondary classification of encroachment subtypes using 27 spectral and spatial
+features derived from Landsat and Sentinel-2 imagery. Explainability is
+provided through GradCAM heatmaps and SHAP feature importance plots, allowing
+authorities to verify why each pixel was flagged before deploying field
+enforcement teams. The system is delivered as a desktop application built on
+Electron.js with a FastAPI backend, controlled via a gesture-based interface
+powered by MediaPipe HandLandmarker, enabling hands-free navigation of
+detection results, interactive maps, and statistical dashboards.
+
+================================================================================
+
+2. INTRODUCTION
+
+Rapid and uncontrolled urbanization in Indian metropolitan regions has led to
+extensive encroachment upon protected land zones including river buffers,
+reserved forests, agricultural land, and wetlands. The Arkavathi river basin,
+which forms a critical part of Bangalore's water supply and ecological network,
+has experienced significant land cover change over the past three decades due
+to unplanned construction, agricultural to urban conversion, and drainage of
+wetland areas.
+
+Satellite remote sensing has long been recognized as the most scalable tool for
+monitoring such changes at a regional scale. With the availability of free
+multi-temporal imagery from Landsat (1995-2015) and Sentinel-2 (2016-2024)
+missions, it is now possible to construct a continuous 30-year land cover
+record over any region of interest. However, the translation of raw satellite
+data into actionable encroachment intelligence requires a complete pipeline
+encompassing preprocessing, semantic segmentation, change detection,
+classification, and explainability -- none of which existing open tools deliver
+in an integrated, offline-capable package.
+
+ARIA addresses this gap by assembling a complete end-to-end pipeline that runs
+entirely on local hardware, with no cloud dependency, and delivers results
+through a modern interactive interface that can be operated without a keyboard
+or mouse using hand gesture controls. The system is designed to be directly
+usable by government officers, environmental regulators, and urban planners
+without requiring expertise in remote sensing or machine learning.
+
+================================================================================
+
+3. PROBLEM STATEMENT
+
+Existing approaches to satellite-based land encroachment monitoring suffer from
+three fundamental structural limitations:
+
+1) Cloud Dependency and Data Sovereignty:
+Existing encroachment monitoring workflows depend on cloud-based processing
+platforms such as Google Earth Engine, which require continuous internet access,
+transmit sensitive geospatial data to third-party servers, and are inaccessible
+in low-connectivity government field offices. There is no viable local-first
+alternative that delivers equivalent analytical capability on consumer-grade
+hardware.
+
+2) Absence of Temporal Intelligence:
+Current remote sensing tools analyze individual satellite images in isolation.
+They do not support 30-year annual time series analysis, per-pixel
+first-encroachment dating, cumulative class-level trend tracking, or projection
+of future encroachment trajectories from historical data -- all within a single
+integrated pipeline.
+
+3) Lack of Explainability for Legal Enforcement:
+Government authorities cannot act on a model's binary classification output
+alone. Enforcement actions require verifiable evidence of why a region was
+flagged as encroached. Existing semantic segmentation systems provide no
+mechanism to inspect which satellite bands or spatial features drove a
+classification decision, nor do they cross-validate model outputs against
+independent physical spectral measurements such as NDWI and NDVI, leaving
+their outputs legally insufficient.
+
+================================================================================
+
+4. LITERATURE SURVEY
+
+The development of automated land cover change detection systems has advanced
+significantly but remains fragmented across three research areas:
+
+- Deep Learning for Semantic Segmentation:
+  U-Net, originally proposed for biomedical image segmentation, has been widely
+  adopted for satellite image segmentation tasks. Encoder-decoder architectures
+  with pretrained EfficientNet backbones have demonstrated superior performance
+  on multi-class land cover classification, achieving higher
+  Intersection-over-Union scores with fewer training parameters compared to
+  ResNet-based alternatives. However, existing implementations do not integrate
+  temporal change detection into the segmentation pipeline.
+
+- Change Detection in Remote Sensing:
+  Pixel-difference and post-classification comparison methods are the two
+  dominant paradigms for temporal change detection in satellite imagery.
+  Post-classification comparison, which compares independently classified maps
+  across time periods, is preferred for multi-class encroachment detection as it
+  preserves semantic class labels. No existing open system combines
+  post-classification comparison with per-class first-encroachment year tracking
+  and cumulative trend analysis across 30 years.
+
+- Explainable AI in Geospatial Applications:
+  GradCAM has been applied to remote sensing classification tasks to visualize
+  model attention at the pixel level. SHAP (SHapley Additive exPlanations) has
+  been used to explain XGBoost feature contributions in tabular geospatial
+  datasets. However, no published system combines both techniques with
+  independent spectral index validation (NDWI/NDVI cross-checks) to produce
+  legally defensible encroachment evidence.
+
+- Human-Computer Interaction for GIS Applications:
+  Traditional GIS tools require keyboard and mouse interaction, which is
+  unsuitable for presentation and field demonstration environments.
+  MediaPipe-based gesture recognition has been explored for touchless UI control
+  in healthcare and industrial settings, but no application to geospatial
+  intelligence dashboards has been documented.
+
+================================================================================
+
+5. EXISTING SYSTEM
+
+The accompanying comparison illustrates key architectural constraints faced by
+existing satellite-based land monitoring systems relative to the proposed ARIA
+platform.
+
+Examples of key constraints faced by existing systems include:
+
+- Privacy/Security Concerns:
+  Platforms such as Google Earth Engine, ESRI ArcGIS Online, and Sentinel Hub
+  require cloud subscription access. Processing is performed on remote servers,
+  precluding use in offline or low-connectivity environments and creating data
+  sovereignty concerns for sensitive government land records.
+
+- Rigid Single-Image Analysis:
+  Existing tools analyze individual images or image pairs. They do not support
+  30-year annual time series analysis, per-pixel first-encroachment dating,
+  cumulative class-level trend tracking, or projection of future encroachment
+  trajectories from historical rates.
+
+- No Explainability Layer:
+  No existing encroachment detection platform provides GradCAM attention maps,
+  SHAP feature importance rankings, or independent spectral physics validation
+  of model outputs. Outputs are classification maps only, without any mechanism
+  for authorities to verify detection correctness.
+
+Table 1: Comparative Capability Matrix
+
+Capability               GEE    ArcGIS  QGIS   Sen2Change  ARIA (Proposed)
+------------------------------------------------------------------------------
+Local-First (Offline)     X       X      Part.      X             V
+30-Year Time Series       V      Part.    X        Part.          V
+Semantic Segmentation     Part.   X       X         V             V
+Per-Class Change Detect.  X       X       X         X             V
+GradCAM Explainability    X       X       X         X             V
+SHAP Feature Importance   X       X       X         X             V
+Spectral Physics Valid.   X       X       X         X             V
+Gesture-Controlled UI     X       X       X         X             V
+Integrated Pipeline       X      Part.    X        Part.          V
+
+================================================================================
+
+6. OBJECTIVE OF THE PROPOSED RESEARCH
+
+The objectives of the ARIA framework include developing a single, unified,
+locally deployable encroachment detection pipeline comprised of four specific
+sub-goals:
+
+1. To design and train a U-Net segmentation model with EfficientNet-B0 encoder
+   capable of classifying six land cover classes from multi-temporal Landsat and
+   Sentinel-2 satellite imagery across the Arkavathi watershed with an
+   Intersection-over-Union score exceeding 0.40.
+
+2. To construct a complete temporal change detection pipeline that automatically
+   identifies encroachment events at the pixel level across 30 years
+   (1995-2024), quantifies cumulative land loss by protected class, identifies
+   the year of first encroachment per zone, and projects encroachment
+   trajectories to 2030.
+
+3. To implement a dual-layer explainability system using GradCAM attention
+   visualization and SHAP feature importance analysis, validated against
+   independent spectral physics measurements (NDWI, NDVI, SWIR) to produce
+   legally defensible evidence of each encroachment detection.
+
+4. To deliver all results through a gesture-controlled interactive desktop
+   application built on Electron.js and FastAPI, enabling hands-free navigation
+   of encroachment maps, statistical dashboards, XAI outputs, and an
+   LLM-powered analytical assistant running fully offline via Ollama.
+
+================================================================================
+
+7. PROPOSED METHODOLOGY
+
+A. System Architecture and Pipeline Flow
+
+ARIA processes satellite imagery through a six-stage sequential pipeline
+executed entirely on local hardware:
+
+1. Data Collection:
+   Synthetic multi-temporal satellite imagery is generated for 30 study years
+   (1995-2024) covering the Arkavathi watershed (12.7N-13.3N, 77.2E-77.8E).
+   Landsat-equivalent 6-band imagery (Blue, Green, Red, NIR, SWIR, SWIR2) is
+   generated for 1995-2015, and Sentinel-2 equivalent 5-band imagery for
+   2016-2024, incorporating realistic spectral signatures for each land cover
+   class with temporal variation patterns derived from published LULC transition
+   statistics for Karnataka.
+
+2. Preprocessing:
+   Raw satellite rasters are tiled into 256x256 pixel patches with corresponding
+   LULC label masks derived from Survey of India 1:50,000 LULC shapefiles
+   (periods 0506, 1112, 1516). Patches are normalized and stored as NumPy
+   arrays for training.
+
+3. Model Training:
+   A U-Net architecture with EfficientNet-B0 encoder (ImageNet pretrained) is
+   trained in two stages: Stage 1 trains only the decoder with frozen encoder
+   weights; Stage 2 fine-tunes all layers end-to-end. Training uses
+   CrossEntropyLoss with class-balanced weights, AdamW optimizer, and cosine
+   annealing learning rate scheduling. Inference uses non-overlapping 256x256
+   tiles with torch.inference_mode() for maximum throughput.
+
+4. Prediction and Change Detection:
+   The trained model generates annual land cover prediction rasters for all 30
+   study years. Change detection compares consecutive year predictions: any
+   pixel transitioning from a protected class (Water=1, Forest=2,
+   Agricultural=3, Wetland=4) to Urban (class 5) between the baseline year and
+   any subsequent year is flagged as an encroachment event. An XGBoost
+   classifier further categorizes each encroachment zone by subtype using 27
+   spectral and shape features.
+
+5. Explainability:
+   GradCAM heatmaps are generated for representative 256x256 patches by
+   computing gradients of the target class score with respect to the final
+   convolutional feature maps, producing a spatial attention overlay that
+   highlights the pixels the model focused on most. SHAP TreeExplainer is
+   applied to the XGBoost model to rank the 27 input features by their mean
+   absolute Shapley value contribution across all training samples. Independent
+   validation computes NDWI at River-to-Urban pixels and NDVI at
+   Forest-to-Urban pixels directly from raw satellite bands, confirming
+   detections against physical spectral laws without model involvement.
+
+6. Interface Delivery:
+   Results are served through a FastAPI backend (port 8000) consumed by an
+   Electron.js desktop frontend. The interface provides six pages: Home (system
+   status), Detection (pipeline execution with real-time SSE progress
+   streaming), Map Intelligence (dual synchronized Leaflet maps with GeoJSON
+   encroachment overlays), Statistics (30-year Chart.js dashboards), Explainable
+   AI (GradCAM/SHAP viewer with spectral validation), and ARIA Assistant
+   (Ollama-powered LLM chat). Navigation is controlled by MediaPipe
+   HandLandmarker-based gesture recognition operating at 15fps on a 320x240
+   video stream.
+
+B. Core Mathematical Foundations
+
+1. Semantic Segmentation Model
+
+The U-Net decoder reconstructs full-resolution segmentation maps from encoder
+feature maps through skip connections. The segmentation loss function is:
+
+   L = CrossEntropy(y_hat, y) = -Sum [ w_c * y_c * log(y_hat_c) ]
+
+Where w_c is the inverse-frequency class weight for class c, correcting for
+severe class imbalance (Urban pixels are rare in 1995 but dominant by 2024).
+Model performance is evaluated using mean Intersection-over-Union:
+
+   mIoU = (1/C) * Sum [ TP_c / (TP_c + FP_c + FN_c) ]
+
+2. Temporal Change Detection Logic
+
+Encroachment at pixel (i, j) between baseline year t0 and target year t is
+defined as:
+
+   E(i,j,t) = 1   if  pred(i,j,t0) in {1,2,3,4}  AND  pred(i,j,t) = 5
+   E(i,j,t) = 0   otherwise
+
+Cumulative encroachment area for class c up to year t:
+
+   A_c(t) = Sum [ E_c(i,j,t) ] * pixel_area_ha
+
+3. Spectral Physics Validation
+
+Independent encroachment confirmation uses spectral indices computed directly
+from raw satellite bands:
+
+   NDWI = (Green - NIR) / (Green + NIR)
+          [Water detection -- must be positive at River pixels]
+
+   NDVI = (NIR - Green) / (NIR + Green)
+          [Vegetation -- must be high at Forest pixels]
+
+A detection is confirmed if the index drops by >= 0.05 between baseline and
+current year at flagged encroachment pixels, independently of model output.
+
+4. Gesture Recognition State Machine
+
+The gesture controller maintains a SingleHandTracker state machine with the
+following timing parameters:
+
+   SWIPE_THR     = 0.05   (minimum normalized wrist displacement for swipe)
+   SWIPE_WINDOW  = 0.40s  (maximum duration of a valid swipe gesture)
+   SWIPE_LOCKOUT = 0.60s  (post-gesture cooldown to prevent repeated triggers)
+   ENTRY_GRACE   = 0.25s  (grace period on hand entry to prevent spurious
+                            detections)
+
+Gesture events are published to a bounded SSE queue (maxsize=20) using
+non-blocking put_nowait() to prevent detector thread starvation.
+
+================================================================================
+
+8. EXPECTED OUTCOME OF THE PROPOSED RESEARCH
+
+- The U-Net segmentation model is expected to achieve a mean IoU of 0.40-0.45
+  across six land cover classes on the Arkavathi watershed test set, with
+  individual class IoU exceeding 0.50 for Urban and Water classes which exhibit
+  the strongest spectral distinctiveness.
+
+- The temporal change detection pipeline is expected to produce quantified
+  annual encroachment statistics for all 30 study years, identifying the first
+  year of encroachment at each pixel and projecting cumulative losses to 2030
+  via linear extrapolation from the last 10 years of detection data.
+
+- The GradCAM attention validation is expected to confirm that the model focuses
+  on physically correct spectral regions: low-reflectance channels for water
+  detection, high-NIR regions for forest classification, and high-SWIR regions
+  for urban detection, with >= 85% of high-attention pixels corresponding to
+  physically meaningful spectral signatures.
+
+- SHAP analysis is expected to rank NDWI as the top feature for River/Water
+  classification, NDVI for Forest/Agricultural distinction, and SWIR
+  reflectance for Urban/Built-up detection, consistent with established remote
+  sensing physics literature.
+
+- The spectral physics validation system is expected to independently confirm
+  >= 75% of detected encroachment events via NDWI and NDVI index drops at
+  flagged pixels, computed from raw satellite bands without any model
+  involvement.
+
+- The gesture recognition interface is expected to achieve <= 150ms end-to-end
+  latency from gesture completion to UI response at 15fps camera input, with a
+  false-positive rate below 5% during normal presentation use, validated across
+  swipe, pinch, and open-palm gesture classes.
+
+- The ARIA LLM assistant (Ollama + llama3.2:1b) is expected to respond to
+  natural language queries about detection results within 3-5 seconds on the
+  target hardware, with contextually accurate answers grounded in the
+  encroachment statistics loaded from the pipeline output.
+
+================================================================================
+
+9. SUMMARY
+
+ARIA presents a complete, locally deployable AI system for satellite-based river
+and land encroachment detection that eliminates all dependency on cloud
+infrastructure while delivering analytical capabilities exceeding those of
+existing commercial and open-source GIS tools. The system processes 30 years of
+multi-sensor satellite imagery through a six-stage pipeline -- data collection,
+preprocessing, U-Net segmentation, temporal change detection, XGBoost
+classification, and GradCAM/SHAP explainability -- producing legally defensible
+encroachment evidence validated against spectral physics.
+
+The Electron.js desktop application delivers all results through interactive
+dual-map visualizations, 30-year statistical dashboards, and an explainability
+viewer, controlled entirely by MediaPipe hand gesture recognition for hands-free
+operation. An Ollama-powered LLM assistant enables natural language
+interrogation of detection results, making the system directly usable by
+government officers and environmental regulators without technical expertise.
+
+Future development will extend ARIA to incorporate Sentinel-1 SAR imagery for
+cloud-penetrating all-weather detection, integrate real-time satellite data
+streaming via open APIs for continuous monitoring beyond the 2024 study period,
+and deploy the gesture interface on edge hardware for direct field use by
+enforcement teams at encroachment sites.
+
+================================================================================
+
+Tech Stack:
+Python 3.11 . PyTorch . EfficientNet-B0 . U-Net . XGBoost . FastAPI .
+Electron.js . Leaflet.js . Chart.js . MediaPipe . Rasterio . GeoPandas .
+Shapely . GradCAM . SHAP . Ollama (llama3.2:1b) . OpenCV . NumPy
+
+================================================================================

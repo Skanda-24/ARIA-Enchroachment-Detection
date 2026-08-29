@@ -1,0 +1,57 @@
+# ARIA — Automated River & Landscape Intelligence Analyst
+# Backend Python dependencies
+# Note: torch/torchvision/torchaudio, fastapi, uvicorn, mediapipe, opencv, scikit-image
+# are assumed to already be present in the target environment (they ship with a
+# recent Anaconda install on this project's dev machine). Pin versions loosely
+# to whatever is already installed if a conflict arises.
+
+# --- Web / API ---
+requests>=2.32
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+sse-starlette>=2.1
+
+# --- Deep learning ---
+torch>=2.9
+torchvision>=0.24
+segmentation-models-pytorch>=0.4
+
+# --- Classical ML / explainability ---
+xgboost>=2.1
+shap>=0.46
+scikit-learn>=1.5
+
+# --- Geospatial ---
+rasterio>=1.4
+geopandas>=1.0
+shapely>=2.0
+fiona>=1.10
+pyproj>=3.6
+pystac-client>=0.8
+planetary-computer>=1.0
+odc-stac>=0.3
+xarray>=2024.7
+rioxarray>=0.17
+
+# --- Computer vision / image processing ---
+opencv-python>=4.10
+scikit-image>=0.24
+Pillow>=10.4
+
+# --- Numerical / data ---
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+
+# --- Gesture control ---
+mediapipe>=0.10
+
+# --- LLM (Ollama client) ---
+ollama>=0.3
+
+# --- PDF report generation ---
+fpdf2>=2.7
+
+# --- Plotting (server-side chart PNGs for reports) ---
+matplotlib>=3.9

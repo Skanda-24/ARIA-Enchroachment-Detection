@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ARIA — Encroachment Detection System</title>
+<link rel="stylesheet" href="css/glass.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<canvas id="particles-canvas"></canvas>
+
+<div id="app-shell">
+  <div id="topbar">
+    <div class="brand"><span class="dot"></span> ARIA — ENCROACHMENT DETECTION SYSTEM V3.0</div>
+    <div class="status-group">
+      <div class="badge" id="badge-api"><span class="led"></span><span class="label">API OFFLINE</span></div>
+      <div class="badge" id="badge-gesture" title="Click to toggle gesture control"><span class="led"></span><span class="label">GESTURE</span></div>
+      <div class="traffic-dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="nav-icon" data-page="home" title="1 — Overview &amp; Validation">⌂</div>
+    <div class="nav-icon" data-page="detect" title="2 — Area &amp; Time Selection">⚡</div>
+    <div class="nav-icon" data-page="timeline" title="3 — Before vs After &amp; Mapping">⛶</div>
+    <div class="nav-icon" data-page="xai" title="4 — Accuracy, Proofs &amp; Statistics">◎</div>
+    <div class="nav-icon" data-page="review" title="5 — Manual Verification">✓</div>
+    <div class="nav-icon nav-sep" data-page="assistant" title="6 — AI Assistant">💬</div>
+    <div class="nav-icon" data-page="reports" title="7 — Report Generation">▦</div>
+  </div>
+
+  <div id="page-container">
+
+    <!-- ============ HOME ============ -->
+    <section class="page" id="page-home">
+      <div class="glass-card" style="background:linear-gradient(120deg, rgba(192,38,211,0.18), rgba(34,211,238,0.10));">
+        <div class="section-title">AI-Based Encroachment Detection System</div>
+        <h1 style="margin:4px 0">ARIA — Automated River &amp; Landscape Intelligence Analyst</h1>
+        <p style="color:var(--text-dim);max-width:640px">
+          AI-based encroachment detection for rivers, forests and agricultural land in the
+          <b>Arkavathi watershed</b> around Bengaluru (~66&nbsp;km &times; 66&nbsp;km, 10&nbsp;m
+          grid). A trained U-Net + XGBoost classifier reads real satellite imagery
+          (Landsat/Sentinel-2) for <b>any year from 1995 to 2026</b> — every year is genuine model
+          inference, not a lookup into someone else's pre-classified product. The analysis
+          currently loaded compares <b id="home-hero-years">—</b>. A pixel counts as encroachment
+          only if it was River, Forest, or inside a protected buffer in 1995 and is Built-up now
+          — <b>and</b> that specific claim is independently confirmed, either against real
+          government land-cover (ISRO/Bhuvan) or a direct spectral recheck (NDWI/NDVI recomputed
+          from raw bands, never from the model's own output). Farmland becoming urban is legal
+          under India's NA conversion process and is reported separately, never as encroachment.
+        </p>
+        <div style="display:flex;gap:12px;margin-top:14px">
+          <button class="btn btn-primary" onclick="ariaApp.showPage('timeline')">⛶ Open Map Intelligence</button>
+          <button class="btn btn-outline" onclick="ariaApp.showPage('xai')">◎ View Explainability</button>
+        </div>
+        <div style="margin-top:16px" id="home-total-encroached-block">
+          <div style="font-size:32px;font-weight:700;color:var(--red)" id="home-kar-encroached">—</div>
+          <div class="sub" style="color:var(--text-dim)">Validated Illegal Encroachment (ha) —
+            <b id="home-kar-headline-years">—</b></div>
+          <div class="sub" id="home-kar-breakdown" style="margin-top:4px"></div>
+          <div class="sub" id="home-kar-conversion" style="color:var(--yellow);margin-top:4px"></div>
+          <div class="sub" id="home-kar-restored" style="color:var(--green);margin-top:4px"></div>
+          <div class="sub" id="home-kar-projection" style="margin-top:6px;font-size:12px"></div>
+          <div class="sub" id="home-kar-area" style="margin-top:4px;font-size:12px"></div>
+          <div class="sub" id="home-kar-note" style="margin-top:8px;font-size:11px;color:var(--text-faint)"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-4">
+        <div class="glass-card stat-card"><div class="value" id="home-stat-area">—</div><div class="label">Validated Encroachment</div><div class="sub">hectares, Arkavathi watershed</div></div>
+        <div class="glass-card stat-card"><div class="value">10 m</div><div class="label">Resolution</div><div class="sub">trained U-Net + XGBoost</div></div>
+        <div class="glass-card stat-card"><div class="value">32</div><div class="label">Years Analysed</div><div class="sub">1995–2026, every year real</div></div>
+        <div class="glass-card stat-card alert"><div class="value" id="home-stat-encroachment">—</div><div class="label">Encroachment</div><div class="sub">ha, <span id="home-stat-encroachment-years">—</span></div></div>
+      </div>
+
+      <div class="glass-card" style="border-color:rgba(34,197,94,0.4)">
+        <div class="section-title" style="color:var(--green)">Is This Validated by Government? — Direct Answer</div>
+        <div id="home-govt-proof" class="sub">Loading…</div>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="glass-card">
+          <div class="section-title">Model Performance</div>
+          <div id="home-perf-bars" class="sub">See XAI page for full metrics.</div>
+        </div>
+        <div class="glass-card">
+          <div class="section-title">System Status</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+            <div>U-Net Model — <b id="home-unet-status">checking...</b></div>
+            <div>XGBoost — <b id="home-xgb-status">checking...</b></div>
+            <div>Statistics — <b id="home-data-status">checking...</b></div>
+            <div>LLM Assistant — <b id="home-llm-status">checking...</b></div>
+          </div>
+        </div>
+        <div class="glass-card">
+          <div class="section-title">Land-Change Composition — Latest Year</div>
+          <canvas id="home-donut" height="160"></canvas>
+          <p class="sub" style="margin-top:8px;font-size:11px"><b>What this chart shows:</b> the
+          model's encroachment claim split into what independent validation actually confirmed.
+          Red = validated. Green = confirmed NOT encroachment — validation actively rejected part
+          of the model's own claim, not just approved it. Yellow = still unconfirmed. Grey = legal
+          farmland conversion, shown for scale and never counted as encroachment.</p>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">About ARIA — How the Result Is Produced</div>
+        <div class="sub">
+          <b>Coverage:</b> the Arkavathi watershed around Bengaluru, ~66&nbsp;km &times; 66&nbsp;km
+          — the area this model was trained and validated on. A smaller sub-area can be drawn on
+          page 2.<br>
+          <b>Grid:</b> 10 m (Landsat/Sentinel-2 native resolution).<br>
+          <b>Model:</b> a U-Net segmentation network (6 land-cover classes) feeding an XGBoost
+          sub-classifier, trained on this project's own labelled patches — real, modest, held-out
+          metrics on page 4, not fabricated.<br>
+          <b>Encroachment rule:</b> a pixel counts only if it was River, Forest, or inside a
+          protected no-build buffer in 1995 <i>and</i> is Built-up in the compare year.
+          Agricultural → Built-up is legal NA conversion and is reported separately.<br>
+          <b>Validation:</b> every claimed transition is independently checked against real
+          government land cover (ISRO/Bhuvan) and/or a direct NDWI/NDVI spectral recheck — only the
+          confirmed portion counts as "validated"; the rest is disclosed as unconfirmed, never
+          silently included.<br>
+          <b>Also included:</b> GradCAM + SHAP explainability, a 233-cluster manual verification
+          platter, a local LLM assistant (Ollama), and PDF report generation.
+        </div>
+      </div>
+
+      <!-- ---- gesture control: operation guide + live status ---- -->
+      <div class="glass-card">
+        <div class="section-title">Gesture Control — Operation Guide &amp; Status</div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+          <button class="btn btn-primary" id="gesture-toggle-btn">Enable Gesture Control</button>
+          <div class="sub">Status: <b id="gesture-status-text" style="color:var(--text-dim)">disabled</b></div>
+          <div class="sub">Last gesture: <b id="gesture-last-text" style="color:var(--cyan-bright)">—</b></div>
+          <div class="sub">UI: <b id="gesture-lock-text" style="color:var(--text-dim)">unlocked</b></div>
+          <div class="sub">Mode: <b id="gesture-mode-text" style="color:var(--text-dim)">—</b></div>
+        </div>
+        <p class="sub">Hand tracking runs locally via MediaPipe on your webcam — no video leaves the machine.
+        Hold-to-fire gestures require the shape to be held steady for the stated time, which prevents
+        accidental triggering while you move your hand into position.</p>
+        <div class="grid grid-2" style="margin-top:10px">
+          <div>
+            <div class="section-title" style="font-size:12px">Either hand — no fixed roles</div>
+            <table>
+              <thead><tr><th>Gesture</th><th>Action</th><th>Hold</th></tr></thead>
+              <tbody>
+                <tr><td>Swipe hand right &rarr;</td><td>Next page</td><td class="sub">flick</td></tr>
+                <tr><td>&larr; Swipe hand left</td><td>Previous page</td><td class="sub">flick</td></tr>
+                <tr><td>Move hand up / down</td><td>Scroll up / down</td><td class="sub">flick</td></tr>
+                <tr><td>&#9757; Index up, others down</td><td><b>Cursor mode</b> — the pointer exists only while you hold this shape</td><td class="sub">0.18 s</td></tr>
+                <tr><td>&#9994; Fist</td><td>Lock the UI (only when no hand is pointing)</td><td class="sub">0.60 s</td></tr>
+                <tr><td>&#128400; Open palm <b>after a fist</b></td><td>Unlock — a resting palm does nothing</td><td class="sub">0.60 s</td></tr>
+                <tr><td>&#9996; Peace</td><td>Toggle map legend</td><td class="sub">0.50 s</td></tr>
+                <tr><td>&#128077; Thumbs up</td><td>Click under cursor</td><td class="sub">0.55 s</td></tr>
+              </tbody>
+            </table>
+            <div class="sub" style="margin-top:10px">
+              <b>Pinch is the one gesture that differs by hand</b>, because it needs a direction:
+              <b>left pinch = zoom IN</b>, <b>right pinch = zoom OUT</b>.
+            </div>
+          </div>
+          <div>
+            <div class="section-title" style="font-size:12px">Two-hand</div>
+            <table>
+              <thead><tr><th>Gesture</th><th>Action</th><th>Hold</th></tr></thead>
+              <tbody>
+                <tr><td>☝ Point + ✊ fist on the <b>other</b> hand</td><td><b>Select / click</b> whatever the cursor is over</td><td class="sub">0.18 s</td></tr>
+                <tr><td>Bring both hands together</td><td>Jump to Home (page 1)</td><td class="sub">instant</td></tr>
+              </tbody>
+            </table>
+            <div class="sub" style="margin-top:10px">
+              <b>Two-hand mode</b> starts automatically when both hands are in frame. Both hands
+              can do <b>any</b> of the operations above, and <b>two different operations run at
+              the same time</b> — hold the cursor with one hand while the other scrolls, or swipe
+              with one while the other zooms. The only rule is that both hands can't do the
+              <b>same</b> operation at once: whichever hand starts a swipe owns it until it
+              pauses, so two hands sweeping together still changes the page once, not twice.
+            </div>
+            <div class="sub" style="margin-top:10px">
+              <b>Tips:</b> keep your hands roughly 40–70 cm from the camera and inside frame.
+              The cursor only appears while an index finger is up and the others are curled —
+              that's deliberate, so moving a hand to swipe or scroll doesn't drag the pointer
+              around. A fist locks the UI only when <b>no</b> hand is pointing, so clicking never
+              locks the interface by accident. After a swipe, the hand must come to rest before
+              the next one fires — that's what stops your return stroke from paging you back.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">Per-Class Breakdown — What Changed, and How Much</div>
+        <p class="sub">Every class ARIA tracks, for the latest year (2026) against the 1995
+        baseline. "Validated" means independently confirmed against government land cover or a
+        spectral recheck — not just the model's own claim. Agricultural is shown separately because
+        farmland becoming urban is legal.</p>
+        <div id="home-class-validation" style="margin-top:10px">
+          <div class="sub">Loading…</div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">Government-Validated Dataset Samples</div>
+        <p class="sub">One real 256&times;256 window per class, chosen as the area with the highest
+        concentration of that class in the government survey — <b>left: the model's prediction,
+        right: the real Bhuvan/ISRO government land-cover raster for the same pixels</b>. The match
+        percentage is a direct, independent pixel-by-pixel agreement count, not a model-reported
+        score.</p>
+        <div id="home-validation-samples" class="grid grid-3" style="margin-top:10px">
+          <div class="sub">Loading…</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============ 2. AREA & TIME SELECTION ============ -->
+    <section class="page" id="page-detect">
+      <div class="glass-card">
+        <div class="section-title">1. Select Area to Analyze</div>
+        <p class="sub">Click <b>Draw Area</b>, then drag a box <b>anywhere inside the study area</b> to see
+        the encroachment figures for just that sub-area. Leave it unselected to analyse the whole
+        Arkavathi watershed.</p>
+        <p class="sub" style="margin-top:-4px">
+          The <span style="color:#c026d3">■ magenta outline</span> is the Arkavathi watershed around
+          Bengaluru (~66&nbsp;km &times; 66&nbsp;km) — the area the trained model was built and
+          validated on. A drawn box does not change what is computed for the whole area; it scopes
+          what the summary below reports.</p>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <button class="btn btn-outline" id="detect-draw-btn">✏ Draw Area</button>
+          <button class="btn btn-outline" id="detect-reset-btn">Reset Selection</button>
+        </div>
+        <div id="detect-map" style="height:340px;border-radius:12px;overflow:hidden"></div>
+        <div class="sub" id="detect-area-info" style="margin-top:8px">No area selected — full study area will be used.</div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">2. Time Range</div>
+        <div style="display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap">
+          <div><label>Baseline Year (from)</label><br>
+            <select id="detect-year-from" style="min-width:130px"></select></div>
+          <div><label>Compare To Year</label><br>
+            <select id="detect-year-to" style="min-width:130px"></select></div>
+          <button class="btn btn-primary" id="detect-run-btn">⚡ Run Detection</button>
+        </div>
+        <div class="year-error" id="detect-year-error" style="display:none"></div>
+        <p class="sub" style="margin-top:8px">
+          Pick any two years from <b>1995 to 2026</b>. Every year is real model inference on real
+          satellite bands (Landsat/Sentinel-2) for this area — not a pre-classified third-party
+          product, so any year in range can be classified and compared, not just a fixed set of
+          epochs. The baseline is always compared against 1995 in every other figure across the
+          app, so "Baseline Year" here is the reported label, not a free second anchor.
+        </p>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">Encroachment Summary — Selected Area</div>
+        <div class="grid grid-4">
+          <div class="glass-card stat-card"><div class="value" id="detect-summary-encroachment">—</div><div class="label">Encroachment</div><div class="sub">Illegal (ha)</div></div>
+          <div class="glass-card stat-card"><div class="value" id="detect-summary-conversion">—</div><div class="label">Land Conversion</div><div class="sub">Legal agri→urban (ha)</div></div>
+          <div class="glass-card stat-card"><div class="value" id="detect-summary-area">—</div><div class="label">Selected Area</div><div class="sub">Total extent (ha)</div></div>
+          <div class="glass-card stat-card"><div class="value" id="detect-summary-range">—</div><div class="label">Years Compared</div><div class="sub" id="detect-summary-range-sub"></div></div>
+        </div>
+        <div class="sub" id="detect-summary-status" style="margin-top:8px"></div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">Pipeline Progress</div>
+        <div class="progress-bar-track" style="margin-bottom:10px"><div class="progress-bar-fill" id="detect-progress-fill" style="width:0%"></div></div>
+        <div class="sub" id="detect-timer" style="margin-bottom:8px;color:var(--cyan-bright)"></div>
+        <div class="pipeline-log" id="detect-log"></div>
+      </div>
+    </section>
+
+    <!-- ============ 3. BEFORE VS AFTER & MAPPING ============ -->
+    <section class="page" id="page-timeline">
+      <div id="timeline-run-banner"></div>
+
+      
+      <div class="glass-card" id="timeline-timeframe-card" style="display:none">
+        <div class="section-title">Before vs After — Timeframe</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" id="timeline-mode-tabs">
+          <button class="btn btn-outline mode-tab active" data-mode="current">Current</button>
+          <button class="btn btn-outline mode-tab" data-mode="before">Before (1995 Baseline)</button>
+          <button class="btn btn-outline mode-tab" data-mode="split">Before vs After (Split View)</button>
+          <button class="btn btn-outline mode-tab" data-mode="future">Future Projection</button>
+        </div>
+        <div id="timeline-current-controls" style="display:flex;align-items:center;gap:12px">
+          <input type="range" id="timeline-year-slider" min="1995" max="2026" value="2026" style="flex:1" />
+          <span id="timeline-year-label" style="font-family:var(--font-mono);font-size:16px;color:var(--cyan-bright)">2026</span>
+        </div>
+        <p class="sub" id="timeline-mode-explainer" style="margin-top:10px"></p>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">Mapping Layer</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="timeline-layer-tabs">
+          <button class="btn btn-outline layer-tab active" data-layer="lulc">LULC Baseline</button>
+          <button class="btn btn-outline layer-tab" data-layer="encroachment">Encroachment Mapping</button>
+          <button class="btn btn-outline layer-tab" data-layer="urbanization">Urbanization Mapping</button>
+        </div>
+        <p class="sub" id="timeline-layer-explainer" style="margin-top:10px"></p>
+      </div>
+
+      <!-- single-map view (Current / Before) -->
+      <div class="glass-card" id="timeline-single-view">
+        <div id="timeline-map" style="height:480px;border-radius:12px;overflow:hidden"></div>
+        <div class="map-legend sub" style="margin-top:8px" id="timeline-legend">
+          Blue = Water | Dark Green = Forest | Yellow = Agriculture | Cyan = Wetland | Red = Urban. Click the map for pixel history.
+        </div>
+      </div>
+
+      <!-- split before/after view -->
+      <div class="glass-card" id="timeline-split-view" style="display:none">
+        <div class="grid grid-2">
+          <div>
+            <div class="sub" style="margin-bottom:6px">1995 Baseline</div>
+            <div id="timeline-map-before" style="height:420px;border-radius:12px;overflow:hidden"></div>
+          </div>
+          <div>
+            <div class="sub" style="margin-bottom:6px" id="timeline-split-after-label">2026</div>
+            <div id="timeline-map-after" style="height:420px;border-radius:12px;overflow:hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- future projection view (no real imagery -- statistical only) -->
+      <div class="glass-card" id="timeline-future-view" style="display:none;border-color:rgba(251,146,60,0.4)">
+        <div class="section-title" style="color:var(--orange)">⚠ Statistical Projection — Not Validated Detection</div>
+        <p class="sub" id="timeline-future-disclaimer" style="color:var(--orange)">Loading…</p>
+        <canvas id="timeline-future-chart" height="220"></canvas>
+      </div>
+
+      <!-- ============ KARNATAKA STATEWIDE VIEW ============ -->
+      <div id="timeline-karnataka-view" style="display:none;flex-direction:column;gap:18px">
+        <div class="glass-card">
+          <div class="section-title">Karnataka Statewide — Encroachment Map
+            (<span id="karnataka-map-years">—</span>)</div>
+          <div id="karnataka-map" style="height:560px;border-radius:12px;overflow:hidden"></div>
+          <div class="map-legend sub" style="margin-top:8px">
+            <span style="color:#ff2d2d;font-size:16px">■</span> <b>Illegal encroachment</b> (was river/forest/wetland in 1995, built-up now) &nbsp;
+            <span style="color:#eab308;font-size:16px">■</span> Legal agri→urban conversion &nbsp;
+            <span style="color:#22c55e;font-size:16px">■</span> Restored to natural &nbsp;
+            <span style="color:#c026d3;font-size:16px">▭</span> Karnataka state boundary
+            — click any patch for its evidence.
+          </div>
+          <p class="sub" style="margin-top:8px"><b>What this map shows:</b> every location in
+          Karnataka where the 1995 survey and the 2021 survey disagree about what the land is.
+          Red patches are the ones that matter — natural land in 1995, built-up now. They are drawn
+          on top and at full opacity deliberately: there are far fewer of them than the yellow
+          legal-conversion areas, and at state zoom they would otherwise be invisible. Click any
+          patch to see exactly which two datasets disagree there and how.</p>
+        </div>
+
+        <div class="grid grid-4" id="karnataka-stat-cards"><div class="sub">Loading…</div></div>
+        <p class="sub" style="margin-top:-8px"><b>What these figures are:</b> hectares, measured by
+        counting 100 m pixels across the whole state and clipping to the real Karnataka
+        administrative boundary. "Area analysed" is shown so the totals can be checked against
+        Karnataka's true size (~19,179,100 ha) rather than taken on trust.</p>
+
+        <div class="grid grid-2">
+          <div class="glass-card">
+            <div class="section-title">What Happened — <span id="karnataka-happened-years">—</span></div>
+            <canvas id="karnataka-change-chart" height="220"></canvas>
+            <p class="sub" style="margin-top:10px"><b>What this graph shows:</b> the three
+            outcomes measured across Karnataka, in hectares. <span style="color:#ff2d2d">Red</span> =
+            land that was river, forest or wetland in 1995 and is built-up now — this is the illegal
+            encroachment figure. <span style="color:#eab308">Yellow</span> = farmland that became
+            urban, which is legal under India's NA conversion process and is deliberately counted
+            separately, never as encroachment. <span style="color:#22c55e">Green</span> = land that
+            was built-up in 1995 and has returned to natural cover. The green bar matters: it is
+            counter-evidence, and a system that only ever found loss would be one you should
+            distrust.</p>
+          </div>
+          <div class="glass-card" style="border-color:rgba(251,146,60,0.4)">
+            <div class="section-title" style="color:var(--orange)">What Will Happen — Projection</div>
+            <canvas id="karnataka-projection-chart" height="220"></canvas>
+            <p class="sub" id="karnataka-projection-disclaimer" style="color:var(--orange);margin-top:10px"></p>
+            <p class="sub" style="margin-top:6px"><b>What this graph shows:</b> the solid cyan line
+            is measured — the encroachment actually found between 1995 and 2021. The dashed orange
+            line continues that same average rate forward year by year. It is arithmetic on an
+            observed trend, <b>not a detection and not a forecast</b>: no satellite imagery exists
+            for those years, so nothing on the dashed section has been checked against anything.
+            Read it as "if the last 26 years simply repeat", not as a prediction of what will
+            occur.</p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-title">How This Was Derived — The Proof</div>
+          <div id="karnataka-method"></div>
+        </div>
+
+        <div class="glass-card" style="border-color:rgba(251,146,60,0.45)">
+          <div class="section-title" style="color:var(--orange)">Disclosed Limitations — Statewide Layer</div>
+          <ul class="sub" id="karnataka-limitations" style="margin:0;padding-left:18px"></ul>
+        </div>
+      </div>
+
+      <!-- per-mode details + graphs (watershed scope) -->
+      <div class="glass-card" id="timeline-layer-details-card">
+        <div class="section-title">Layer Details</div>
+        <p class="sub" id="timeline-layer-stats-explainer" style="margin-bottom:8px"></p>
+        <div class="grid grid-4" id="timeline-layer-stats">
+          <div class="sub">Loading…</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="glass-card">
+          <div class="section-title" id="timeline-chart1-title">32-Year Trend for This Layer</div>
+          <p class="sub" id="timeline-chart1-explainer" style="margin-bottom:8px"></p>
+          <canvas id="timeline-layer-chart" height="220"></canvas>
+        </div>
+        <div class="glass-card">
+          <div class="section-title" id="timeline-chart2-title">1995 vs 2026 — Composition Change</div>
+          <p class="sub" id="timeline-chart2-explainer" style="margin-bottom:8px"></p>
+          <canvas id="timeline-composition-chart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- impact of encroachment -->
+      <div class="glass-card" style="border-color:rgba(239,68,68,0.3)">
+        <div class="section-title" style="color:var(--red)">Impact of Encroachment</div>
+        <p class="sub" style="margin-bottom:10px">Every figure below is computed from the validated
+        detection results — nothing here is a modelled or estimated impact score.</p>
+        <div class="grid grid-3" id="timeline-impact-cards">
+          <div class="sub">Loading…</div>
+        </div>
+        <div class="grid grid-2" style="margin-top:14px" id="timeline-impact-cards-2">
+          <div class="sub">Loading…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4. ACCURACY, PROOFS & STATISTICS ============ -->
+    <section class="page" id="page-xai">
+      <div id="xai-run-banner"></div>
+
+      <!-- ---- 4.1 headline accuracy of the encroachment detection ---- -->
+      <div class="glass-card" style="background:linear-gradient(120deg, rgba(34,211,238,0.14), rgba(192,38,211,0.08));">
+        <div class="section-title">Encroachment Detection — How Accurate Is It?</div>
+        <p class="sub">The model's claim is not trusted on its own. Every transition it reports
+        (natural cover in 1995, built-up now) is checked against <b>an independent source it never
+        saw during training</b> — real government land cover (ISRO/Bhuvan) and a direct spectral
+        recheck (NDWI/NDVI recomputed from raw satellite bands, not the model's own output). Only
+        the portion an independent source actually confirms counts as "validated"; the rest is
+        disclosed, never silently folded in.</p>
+        <div class="grid grid-4" style="margin-top:12px">
+          <div class="glass-card stat-card alert"><div class="value" id="acc-validated">—</div><div class="label">Validated Encroachment</div><div class="sub">ha — independently confirmed</div></div>
+          <div class="glass-card stat-card" style="border-color:rgba(34,197,94,0.35)"><div class="value" id="acc-restored" style="color:var(--green)">—</div><div class="label">Confirmed NOT Encroachment</div><div class="sub">ha — validation actively rejected this</div></div>
+          <div class="glass-card stat-card"><div class="value" id="acc-unconfirmed" style="color:var(--orange)">—</div><div class="label">Still Unconfirmed</div><div class="sub">ha — neither confirmed nor rejected</div></div>
+          <div class="glass-card stat-card"><div class="value" id="acc-conversion" style="color:var(--yellow)">—</div><div class="label">Legal Conversion</div><div class="sub">ha — not encroachment</div></div>
+        </div>
+        <div class="sub" id="acc-breakdown" style="margin-top:10px"></div>
+      </div>
+
+      <!-- ---- The evidence chain ---- -->
+      <div class="glass-card">
+        <div class="section-title">The Evidence Chain — What Backs Each Number</div>
+        <table style="margin-top:8px">
+          <thead><tr><th>Step</th><th>Source</th><th>Independently published?</th><th>Stated accuracy</th></tr></thead>
+          <tbody id="acc-class-table"><tr><td colspan="4">Loading…</td></tr></tbody>
+        </table>
+        <p class="sub" style="margin-top:8px"><b>Why this is the proof:</b> if this project had
+        produced both the "before" and "after" maps itself, the result would only be as trustworthy
+        as this project. Because both come from external published surveys with their own stated
+        accuracies, an examiner can verify the claim without trusting anything built here.</p>
+      </div>
+
+      <!-- ---- Model Performance Accuracy ---- -->
+      <div class="glass-card">
+        <div class="section-title">Model Performance Accuracy</div>
+        <p class="sub">Held-out metrics for the U-Net + XGBoost models built during this project,
+        measured on data they never trained on. <b>Stated honestly:</b> these models are not what
+        produces the statewide Karnataka figures above — that comes from the two published surveys.
+        These metrics describe the deep-learning component of the project on its own terms.</p>
+        <div id="xai-perf-bars" class="sub" style="margin-top:10px">Loading…</div>
+      </div>
+
+      <!-- ---- 4.3 the diagnostic that drove the design ---- -->
+      <div class="glass-card">
+        <div class="section-title">Why Per-Class Verification Was Necessary</div>
+        <p class="sub">For each class we compared how often the government's current survey calls a pixel
+        "built-up" across <b>all</b> pixels of that class, versus only the subset the model claims
+        transitioned to Urban. The error is not randomly distributed — it concentrates precisely in the
+        pixels being counted as encroachment. For Forest this was hidden behind a healthy-looking 94.8%
+        class-level match rate, which is exactly why aggregate accuracy alone cannot be trusted.</p>
+        <table style="margin-top:8px">
+          <thead><tr><th>Class</th><th>All pixels govt-urban</th><th>Transition subset govt-urban</th><th>Interpretation</th></tr></thead>
+          <tbody>
+            <tr><td>Water / River</td><td>5.3%</td><td style="color:var(--red);font-weight:600">65.8%</td><td class="sub">error concentrated in transition pixels</td></tr>
+            <tr><td>Forest</td><td>5.2%</td><td style="color:var(--red);font-weight:600">56.7%</td><td class="sub">same defect, masked by class-level match</td></tr>
+            <tr><td>Agricultural</td><td>7.1%</td><td style="color:var(--yellow);font-weight:600">44.2%</td><td class="sub">present but milder; reported as legal conversion</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ---- 4.4 edge cases & known limitations ---- -->
+      <div class="glass-card" style="border-color:rgba(251,146,60,0.35)">
+        <div class="section-title" style="color:var(--orange)">Edge Cases &amp; Known Limitations — Disclosed</div>
+        <p class="sub">Stated openly rather than hidden. A system that reports no limitations is not more
+        trustworthy, only less examined.</p>
+        <div class="grid grid-2" style="margin-top:10px">
+          <div class="glass-card">
+            <div class="section-title" style="font-size:12px">Wetland — change is <u>not measurable</u></div>
+            <div class="sub">Wetland is 0.03% of all pixels — too rare for the network to learn reliably.
+            The ~200× over-prediction bug is fixed <b>structurally</b>: Wetland is decided solely by real
+            government data (WRIS + KSRSAC), with the model's own Wetland logits discarded entirely at
+            inference (<code>suppress_classes=[4]</code>).
+            <br><br><b style="color:var(--orange)">The consequence, stated plainly:</b> that government mask
+            is current-day and is applied to <i>every</i> year identically, so the Wetland footprint is
+            <b>static</b> (611.27 ha in 1995 vs 611.16 ha in 2026 — 99.98% identical). A pixel that is
+            Wetland in 1995 is therefore also Wetland in 2026 by construction and <b>can never transition
+            to Urban</b>. Wetland encroachment here is not a weak measurement — it is not a measurement at
+            all, and is reported as <b>0.0 ha</b> rather than as a number implying otherwise.
+            <br><br>An earlier 6.49 ha figure was found to be <b>95.8% grid-alignment artifact</b> (622 of
+            649 pixels sat on the mask boundary, from a 1–2 pixel raster offset) and was removed. Detecting
+            real wetland loss would need a genuinely <i>dated</i> historical wetland inventory, which does
+            not exist for this area at usable resolution. This failure mode affects <b>only</b> Wetland —
+            River, Forest, Agricultural and Urban all vary genuinely across years, because for those
+            classes government data <i>confirms</i> the model rather than <i>replacing</i> it.</div>
+          </div>
+          <div class="glass-card">
+            <div class="section-title" style="font-size:12px">Roads misread as rivers</div>
+            <div class="sub">A 32-year audit found the model classifies <b>linear infrastructure</b>
+            (highways, storm drains) as linear watercourses — both are long, thin, sinuous and darker in
+            some bands. 922.00 of 923.39 unconfirmed river hectares were never water in the entire
+            satellite record. This is the identified root cause, not a guess.</div>
+          </div>
+          <div class="glass-card">
+            <div class="section-title" style="font-size:12px">Legality cannot be verified at scale</div>
+            <div class="sub">Satellite land-cover proves a building exists — never that it was
+            <i>authorised</i>. Karnataka's Kere Samikshe Abhiyana lake survey does record encroachment
+            status, but requires a cadastral survey number per query with no bulk API, so it cannot be
+            cross-checked programmatically. Resolving this needs a formal RTI request.</div>
+          </div>
+          <div class="glass-card">
+            <div class="section-title" style="font-size:12px">Forest has fewer sources than River</div>
+            <div class="sub">Forest is corroborated by 2 sources where River has 8. NDVI cannot separate
+            forest from cropland, and Hansen Global Forest Change proved inapplicable here (it sees only
+            0.11% of this area as canopy — it is calibrated for dense tropical forest, not Indian scrub
+            and plantation). Forest's figure is correspondingly a conservative floor.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-title">GradCAM Heatmaps</div>
+        <p class="sub">Three panels: original satellite RGB, GradCAM heatmap (hot = high model attention), and overlay.</p>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="btn btn-outline" id="xai-gradcam-prev">◀</button>
+          <img id="xai-gradcam-img" style="max-width:100%;border-radius:8px" />
+          <button class="btn btn-outline" id="xai-gradcam-next">▶</button>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">SHAP Feature Importance</div>
+        <img id="xai-shap-img" style="max-width:100%;border-radius:8px" />
+      </div>
+      <div class="glass-card">
+        <div class="section-title">Proof of Prediction Correctness — Spectral Validation</div>
+        <p class="sub">Each card independently recomputes NDWI/NDVI from raw satellite bands (not the model's output) to
+        confirm the physical signature of each claimed transition — this is checked, not assumed.</p>
+        <p class="sub" id="xai-proof-scope" style="color:var(--cyan-bright);font-size:12px"></p>
+        <div class="grid grid-4" id="xai-proof-cards"><div class="sub">Run detection first.</div></div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">Government Dataset Match</div>
+        <div id="xai-govt-match" class="sub">Run detection first.</div>
+      </div>
+
+      <!-- ---- 4.5 Statistics (merged from the former standalone page) ---- -->
+      <div class="glass-card" style="margin-top:6px">
+        <div class="section-title">Encroachment Statistics — Full 32-Year Series</div>
+        <p class="sub"><b>Illegal encroachment</b> = area that was River/Water, Forest or Wetland in 1995
+        and became Urban/Built-up by the target year (or new construction inside the river's no-build
+        buffer) — you cannot legally build on a river, reserved forest or notified wetland.
+        <b>Agricultural→Urban conversion is tracked separately and is NOT encroachment</b> — it is normal,
+        legal city growth via India's standard NA (non-agricultural) land conversion process.</p>
+        <p class="sub" id="data-scope-note" style="margin-top:8px;color:var(--cyan-bright);font-family:var(--font-mono);font-size:12px"></p>
+      </div>
+      <div class="grid grid-4">
+        <div class="glass-card stat-card"><div class="value" id="data-stat-total">—</div><div class="label">Illegal Encroachment</div></div>
+        <div class="glass-card stat-card"><div class="value" id="data-stat-growth">—</div><div class="label">32-Year Net Growth</div></div>
+        <div class="glass-card stat-card"><div class="value" id="data-stat-peak">—</div><div class="label">Peak Encroachment Year</div></div>
+        <div class="glass-card stat-card"><div class="value" id="data-stat-years">—</div><div class="label">Years Analysed</div></div>
+      </div>
+      <div class="grid grid-2">
+        <div class="glass-card"><div class="section-title">Annual Illegal Encroachment (ha)</div><canvas id="data-bar-chart" height="220"></canvas></div>
+        <div class="glass-card"><div class="section-title">By Land Cover Type</div><canvas id="data-line-chart" height="220"></canvas></div>
+      </div>
+      <div class="glass-card">
+        <div class="section-title">Complete 32-Year Data Table</div>
+        <table>
+          <thead><tr><th>Year</th><th>River (ha)</th><th>Forest (ha)</th><th>Wetland (ha)</th><th>River Buffer Viol. (ha)</th><th>Agri Conversion (ha, legal)</th><th>Encroachment Total (ha)</th></tr></thead>
+          <tbody id="data-table-body"><tr><td colspan="7">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 5. MANUAL VERIFICATION (human review of the platter) ============ -->
+    <!-- A third, INDEPENDENT layer on top of model -> automated validation.
+         Deliberately never folded back into the headline encroachment figure: a number
+         that is partly hand-graded by its own author is not independent
+         evidence, and the automated corroboration must stand on its own. -->
+    <section class="page page-review" id="page-review">
+      <div class="review-sidebar">
+        <div class="glass-card">
+          <div class="section-title">Manual Verification</div>
+          <p class="sub">The traversal audit isolated <b id="review-total-n">—</b> change clusters
+          (<b id="review-total-ha">—</b> ha) as the largest individual pieces of the model's claim. Each has a
+          contact sheet built from the real imagery. Confirm or reject them by eye against the satellite view.</p>
+          <div class="review-progress"><div class="review-progress-bar" id="review-progress-bar"></div></div>
+          <div class="sub" id="review-progress-text">Not started</div>
+        </div>
+
+        <div class="glass-card">
+          <div class="review-tally">
+            <div class="review-tally-row"><span class="dot confirmed"></span>Confirmed<b id="review-n-confirmed">0</b><span class="sub" id="review-ha-confirmed">0 ha</span></div>
+            <div class="review-tally-row"><span class="dot rejected"></span>Rejected<b id="review-n-rejected">0</b><span class="sub" id="review-ha-rejected">0 ha</span></div>
+            <div class="review-tally-row"><span class="dot unsure"></span>Unsure<b id="review-n-unsure">0</b><span class="sub" id="review-ha-unsure">0 ha</span></div>
+            <div class="review-tally-row"><span class="dot pending"></span>Pending<b id="review-n-pending">0</b><span class="sub" id="review-ha-pending">0 ha</span></div>
+          </div>
+          <div class="sub" id="review-agreement" style="margin-top:10px"></div>
+          <button class="btn btn-outline" id="review-export-btn" style="margin-top:10px;width:100%">⬇ Export decisions (CSV)</button>
+        </div>
+
+        <div class="glass-card review-filter-card">
+          <label class="sub">Show</label>
+          <select id="review-filter" style="width:100%">
+            <option value="all">All clusters</option>
+            <option value="pending">Pending only</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="rejected">Rejected</option>
+            <option value="unsure">Unsure</option>
+          </select>
+        </div>
+
+        <div class="review-list" id="review-list"></div>
+      </div>
+
+      <div class="review-main" id="review-main">
+        <div class="glass-card review-empty" id="review-empty">Loading review platter…</div>
+
+        <div class="glass-card review-detail" id="review-detail" style="display:none">
+          <div class="review-detail-head">
+            <div>
+              <div class="section-title" id="review-detail-title">—</div>
+              <div class="sub" id="review-detail-meta">—</div>
+            </div>
+            <div class="review-nav-btns">
+              <button class="btn btn-outline" id="review-prev">◀ Prev</button>
+              <button class="btn btn-outline" id="review-next">Next ▶</button>
+            </div>
+          </div>
+
+          <img id="review-img" class="review-img" alt="cluster contact sheet" />
+
+          <div class="review-actions">
+            <button class="btn btn-verdict confirmed" id="review-btn-confirmed">✓ Confirm encroachment</button>
+            <button class="btn btn-verdict rejected" id="review-btn-rejected">✕ Not encroachment</button>
+            <button class="btn btn-verdict unsure" id="review-btn-unsure">? Unsure</button>
+            <button class="btn btn-outline" id="review-btn-clear">Clear</button>
+            <a class="btn btn-outline" id="review-maps-link" target="_blank" rel="noreferrer">🛰 Satellite view</a>
+          </div>
+          <input id="review-notes" placeholder="Notes (optional) — saved with the verdict" style="width:100%;margin-top:10px" />
+          <div class="sub" id="review-saved-state" style="margin-top:8px"></div>
+
+          <p class="sub" style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.07);padding-top:10px">
+          These verdicts are recorded as a <b>separate human-review layer</b> and are deliberately
+          <b>not</b> merged into the validated hectare figure on page&nbsp;4. That number reports only what
+          independent dated sources corroborate; hand-grading your own model's output and counting it as
+          accuracy would be circular.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. AI ASSISTANT (immersive full-height chat) ============ -->
+    <section class="page page-fullchat" id="page-assistant">
+      <div class="fullchat-header">
+        <div class="fullchat-title"><span class="fullchat-dot"></span> ARIA Assistant</div>
+        <div class="sub">Ask about the validated results — every answer is grounded in this run's real numbers, not invented.</div>
+        <button class="btn btn-outline" id="assistant-reset-btn">Reset conversation</button>
+      </div>
+      <div class="chat-window fullchat-window" id="assistant-chat-window">
+        <div class="chat-empty-hint sub">Try: "How much of the river encroachment is validated?" or "Explain the Forest edge case."</div>
+      </div>
+      <div class="chat-input-row fullchat-input-row">
+        <input id="assistant-input" placeholder="Ask about the detection results..." />
+        <button class="btn btn-primary" id="assistant-send-btn">Send</button>
+      </div>
+    </section>
+
+    <!-- ============ 7. REPORT GENERATION (document-centric) ============ -->
+    <section class="page page-document" id="page-reports">
+      <div class="doc-sidebar">
+        <div class="glass-card">
+          <div class="section-title">Report Configuration</div>
+          <p class="sub" id="reports-run-note" style="margin-bottom:10px"></p>
+          <label>Report Title</label><br>
+          <input id="reports-title" style="width:100%" value="AI Encroachment Detection Report - Arkavathi Watershed" /><br><br>
+          <div style="display:flex;gap:14px">
+            <div><label>From Year</label><br><input id="reports-year-from" type="number" value="1995" /></div>
+            <div><label>To Year</label><br><input id="reports-year-to" type="number" value="2026" /></div>
+          </div>
+          <br>
+          <button class="btn btn-primary" id="reports-generate-btn" style="width:100%">📄 Generate PDF Report</button>
+        </div>
+        <div class="glass-card">
+          <div class="section-title">Previous Reports</div>
+          <div id="reports-previous-list"></div>
+        </div>
+      </div>
+      <div class="doc-preview-pane">
+        <div class="doc-sheet">
+          <div class="section-title">Report Preview</div>
+          <div id="reports-preview" class="sub">No report generated yet.</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="gesture-overlay" id="gesture-overlay">
+  <div class="label">GESTURE CAM</div>
+  <img />
+</div>
+
+<script src="js/toast.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/api.js"></script>
+<script src="js/gesture.js"></script>
+<script src="js/cursor.js"></script>
+<script src="js/app.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/pages/home.js"></script>
+<script src="js/pages/data.js"></script>
+<script src="js/pages/detect.js"></script>
+<script src="js/pages/timeline.js"></script>
+<script src="js/pages/xai.js"></script>
+<script src="js/pages/review.js"></script>
+<script src="js/pages/assistant.js"></script>
+<script src="js/pages/reports.js"></script>
+</body>
+</html>

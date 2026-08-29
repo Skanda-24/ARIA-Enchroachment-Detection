@@ -1,0 +1,8 @@
+metric,value_ha
+forest_claimed,943.64
+forest_verified_pre_transition,191.09
+forest_partial,453.06
+forest_contradicted,6.11
+forest_insufficient_history,293.38
+forest_baseline_window_positive,905.87
+forest_combined_defensible,372.62

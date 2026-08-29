@@ -1,0 +1,80 @@
+{
+  "region": "Karnataka \u2014 full state, clipped to the real administrative boundary",
+  "boundary_source": "Natural Earth 1:10m admin-1 (iso_3166_2 = IN-KA)",
+  "bbox": [
+    74.0,
+    11.5,
+    78.6,
+    18.5
+  ],
+  "baseline_year": 2017,
+  "current_year": 2023,
+  "available_years": [
+    1995,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+  ],
+  "resolution_m": 100,
+  "grid": [
+    5111,
+    7778
+  ],
+  "pixel_ha": 0.9696,
+  "encroachment_ha": 106882.28,
+  "land_conversion_ha": 267415.61,
+  "restored_ha": 59570.49,
+  "analysed_ha": 19274563.21,
+  "river_ha": 1792.8,
+  "forest_ha": 105033.24,
+  "wetland_ha": 56.24,
+  "agri_ha": 267415.61,
+  "baseline_class_areas_ha": {
+    "river_ha": 297732.2,
+    "forest_ha": 6538774.71,
+    "agri_ha": 11743603.16,
+    "wetland_ha": 5828.29,
+    "urban_ha": 690494.25
+  },
+  "current_class_areas_ha": {
+    "river_ha": 412342.22,
+    "forest_ha": 6005247.6,
+    "agri_ha": 11845148.74,
+    "wetland_ha": 9249.05,
+    "urban_ha": 1006042.91
+  },
+  "source_baseline": "Impact Observatory / Esri annual land cover (io-lulc-annual-v02), 10 m from Sentinel-2",
+  "source_current": "Impact Observatory / Esri annual land cover (io-lulc-annual-v02), 10 m from Sentinel-2",
+  "citations": {
+    "baseline": "Impact Observatory / Esri, io-lulc-annual-v02: annual global land cover, 10 m from Sentinel-2, produced with a pretrained deep-learning classifier and distributed via Microsoft Planetary Computer. Published overall accuracy ~75% (Karra et al. 2021, IGARSS, doi:10.1109/IGARSS47720.2021.9553499).",
+    "current": "Impact Observatory / Esri, io-lulc-annual-v02: annual global land cover, 10 m from Sentinel-2, produced with a pretrained deep-learning classifier and distributed via Microsoft Planetary Computer. Published overall accuracy ~75% (Karra et al. 2021, IGARSS, doi:10.1109/IGARSS47720.2021.9553499)."
+  },
+  "evidence": {
+    "baseline": {
+      "year": 2017,
+      "source": "Impact Observatory / Esri annual land cover (io-lulc-annual-v02)",
+      "citation": "Impact Observatory / Esri, io-lulc-annual-v02: annual global land cover, 10 m from Sentinel-2, produced with a pretrained deep-learning classifier and distributed via Microsoft Planetary Computer. Published overall accuracy ~75% (Karra et al. 2021, IGARSS, doi:10.1109/IGARSS47720.2021.9553499).",
+      "accuracy": "~75% overall",
+      "independently_published": true
+    },
+    "current": {
+      "year": 2023,
+      "source": "Impact Observatory / Esri annual land cover (io-lulc-annual-v02)",
+      "citation": "Impact Observatory / Esri, io-lulc-annual-v02: annual global land cover, 10 m from Sentinel-2, produced with a pretrained deep-learning classifier and distributed via Microsoft Planetary Computer. Published overall accuracy ~75% (Karra et al. 2021, IGARSS, doi:10.1109/IGARSS47720.2021.9553499).",
+      "accuracy": "~75% overall",
+      "independently_published": true
+    }
+  },
+  "method": "Two independently published land-cover surveys for 2017 and 2023, compared on a common 100 m grid clipped to the real Karnataka boundary. Encroachment = (Water/Forest/Wetland in 2017) AND (Built-up in 2023). Agricultural->Built-up is reported separately as legal NA conversion and is NOT counted as encroachment.",
+  "limitations": [
+    "100 m analysis grid: river channels narrower than ~100 m are not resolvable, so river encroachment is a LOWER BOUND.",
+    "Both years come from the same Impact Observatory annual product, so this comparison uses one consistent classifier and is not affected by cross-product class-definition differences.",
+    "Wetland is a very small fraction of Karnataka's mapped area, so wetland figures are weakly constrained and should not be leaned on.",
+    "The two class-area columns document what each survey reports; they must NOT be subtracted to infer change when the years come from different products."
+  ],
+  "class_area_warning": "Class areas come from the source survey for each year. Only subtract them to infer change when both years come from the same product (any pair within 2017-2023)."
+}

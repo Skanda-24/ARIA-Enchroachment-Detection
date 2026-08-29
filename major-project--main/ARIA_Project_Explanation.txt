@@ -1,0 +1,1051 @@
+================================================================================
+  ARIA — AUTOMATED RIVER & LANDSCAPE INTELLIGENCE ANALYST
+  COMPLETE PROJECT EXPLANATION
+  Student: Vignesh N | Branch: AI & ML | GAT Bangalore
+================================================================================
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1 — WHAT IS THIS PROJECT?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  • ARIA stands for "Automated River & Landscape Intelligence Analyst"
+
+  • It is an AI-powered desktop application that detects illegal encroachment
+    on rivers, forests, agricultural land, and wetlands in Karnataka, India
+    over a 30-year period from 1995 to 2024
+
+  • "Encroachment" means: land that used to be a river, forest, wetland, or
+    farmland but has been illegally converted to urban/built-up area
+
+  • The study area is the Arkavathi watershed in Karnataka
+    (covers Arkavathi River, Vrishabhavathi River, Cauvery Basin)
+    — approximately 60 km x 67 km (about 4,000 sq km)
+
+  • The system uses real satellite images from space (Landsat and Sentinel
+    satellites) and processes them through a deep learning AI model to
+    automatically detect which areas have been encroached and by how much
+
+  • Final output: Year-by-year maps, statistics in hectares, comparison charts,
+    explainability reports, and PDF reports — all in a single desktop app
+
+  • This is a full-stack AI project:
+    - AI/ML backend (Python)
+    - Desktop frontend (Electron + JavaScript)
+    - REST API connecting both (FastAPI)
+    - Local AI chatbot (LLM)
+    - Hand gesture control (MediaPipe)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2 — TECHNOLOGIES AND TOOLS USED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ── Programming Languages ──────────────────────────────────────────────────
+
+  • Python 3.11       — all AI/ML processing, data pipeline, backend server
+  • JavaScript (ES6+) — frontend user interface, interactive maps
+  • HTML5 + CSS3      — page structure and glassmorphism styling
+
+  ── AI / Deep Learning ─────────────────────────────────────────────────────
+
+  • PyTorch            — deep learning framework for building and training U-Net
+  • segmentation-models-pytorch (SMP) — provides EfficientNet-B0 encoder
+                                        for U-Net architecture
+  • EfficientNet-B0    — pre-trained image feature extractor (encoder)
+                         only 5.3 million parameters, fast on CPU
+  • U-Net              — semantic segmentation architecture
+                         predicts land cover class for every pixel
+  • XGBoost            — gradient boosting classifier
+                         classifies what TYPE of encroachment occurred
+  • GradCAM            — Gradient-weighted Class Activation Mapping
+                         shows WHICH pixels the AI focused on to make its decision
+  • SHAP               — SHapley Additive exPlanations
+                         shows WHICH features (NDWI, NDVI, texture, etc.)
+                         mattered most in the classification
+  • MediaPipe          — Google's hand landmark detection (21 points per hand)
+                         used for gesture control of the app
+
+  ── Satellite Data / Geospatial ────────────────────────────────────────────
+
+  • Landsat 4/5/7/8    — NASA satellites, 30m resolution, data from 1995-2014
+                         Bands used: Red, Green, NIR (Near-Infrared), SWIR
+  • Sentinel-1         — ESA satellite, SAR (radar), 10m resolution
+                         Bands used: VV (vertical-vertical), VH (vertical-horizontal)
+                         Works in clouds and night — radar penetrates clouds
+  • Sentinel-2         — ESA satellite, optical, 10m resolution, data from 2015-2024
+                         Bands used: B2 (Blue), B3 (Green), B4 (Red), B8 (NIR)
+  • Rasterio           — Python library to read/write GeoTIFF satellite files
+  • GDAL               — Geospatial Data Abstraction Library (low-level raster ops)
+  • GeoPandas          — handles government shapefile data (.shp files)
+  • Shapely            — creates and manipulates geographic polygon shapes
+  • Leaflet.js         — interactive map in the browser (like Google Maps but open-source)
+
+  ── Backend / API ──────────────────────────────────────────────────────────
+
+  • FastAPI            — Python web framework, creates 35+ REST API endpoints
+                         handles all requests from the frontend
+  • Uvicorn            — ASGI server that runs the FastAPI app
+  • Server-Sent Events (SSE) — real-time one-way streaming from backend to frontend
+                               used to show live pipeline progress bar
+
+  ── Frontend / Desktop ─────────────────────────────────────────────────────
+
+  • Electron 28.3.3    — framework to build desktop apps using web technologies
+                         wraps the HTML/JS/CSS app into a .exe-style desktop app
+  • Chart.js 4.4.0     — creates interactive bar charts, line graphs
+  • Leaflet.js 1.9.4   — interactive satellite map with overlays
+
+  ── LLM (Chatbot) ──────────────────────────────────────────────────────────
+
+  • Ollama             — runs large language models LOCALLY on the computer
+                         (no internet needed, no data sent to cloud)
+  • llama3.2 / qwen3   — open-source LLM models that answer questions about
+                         the detection results
+
+  ── PDF Report ─────────────────────────────────────────────────────────────
+
+  • FPDF2              — Python library to programmatically create PDF files
+
+  ── Explainability / Analysis ──────────────────────────────────────────────
+
+  • OpenCV (cv2)       — image processing (resize, draw, color convert)
+  • NumPy              — numerical operations on arrays and matrices
+  • SciPy              — signal processing (Lee filter for SAR noise reduction)
+  • scikit-image       — GLCM texture features for XGBoost
+  • Matplotlib         — plotting charts (saved to PNG for the report)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3 — PROJECT FOLDER STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  encroachment_detection/
+  │
+  ├── backend/                      ← All Python AI/ML code
+  │   ├── main.py                   ← FastAPI server (35 endpoints)
+  │   ├── config.py                 ← All settings, paths, constants
+  │   └── src/
+  │       ├── model.py              ← U-Net neural network definition
+  │       ├── preprocessing.py      ← Load satellite data, create masks
+  │       ├── train.py              ← Training loop (two stages)
+  │       ├── predict.py            ← Run model on all 30 years
+  │       ├── change_detection.py   ← Compare each year vs 1995 baseline
+  │       ├── classification.py     ← XGBoost encroachment type classifier
+  │       ├── explainability.py     ← GradCAM + SHAP generation
+  │       ├── gesture_detector.py   ← Hand gesture recognition (MediaPipe)
+  │       ├── generate_validation_samples.py  ← Compare AI vs govt data
+  │       ├── report_generator.py   ← PDF report creation
+  │       └── llm_assistant.py      ← Local AI chatbot
+  │
+  ├── frontend/                     ← Electron desktop app
+  │   ├── package.json              ← Node.js config (Electron version)
+  │   ├── preload.js                ← Electron security bridge
+  │   └── renderer/
+  │       ├── index.html            ← Single HTML file (all 7 pages)
+  │       ├── css/glass.css         ← Glassmorphism dark theme
+  │       └── js/
+  │           ├── app.js            ← Main application logic
+  │           ├── api.js            ← Fetch wrapper for API calls
+  │           ├── gesture.js        ← Handles gesture events from Python
+  │           ├── toast.js          ← Popup notification system
+  │           ├── particles.js      ← Animated background particles
+  │           └── pages/
+  │               ├── home.js       ← Home/Dashboard page
+  │               ├── data.js       ← Statistics page
+  │               ├── detect.js     ← Detection/pipeline page
+  │               ├── timeline.js   ← Interactive map page
+  │               ├── xai.js        ← AI explainability page
+  │               ├── assistant.js  ← AI chatbot page
+  │               └── reports.js    ← PDF report page
+  │
+  ├── data/
+  │   ├── raw/landsat/              ← Landsat .tif files (1995-2014)
+  │   ├── raw/sentinel1/            ← Sentinel-1 SAR files (2015-2024)
+  │   ├── raw/sentinel2/            ← Sentinel-2 optical files (2015-2024)
+  │   ├── raw/lulc/                 ← Government LULC shapefiles
+  │   ├── processed/patches/        ← 256x256 training image patches
+  │   ├── processed/masks/          ← Ground truth class labels
+  │   └── outputs/
+  │       ├── predictions/          ← pred_1995.tif ... pred_2024.tif
+  │       ├── change_maps/          ← change_1995_vs_2024.tif etc
+  │       ├── explainability/       ← gradcam_*.png, shap_summary.png
+  │       ├── validation/           ← 3-panel comparison images
+  │       ├── reports/              ← PDF reports
+  │       └── encroachment_stats.json  ← Yearly statistics data
+  │
+  └── models/
+      ├── checkpoints/resume_state.pth  ← Pause and resume training
+      └── saved/
+          ├── unet_final.pth            ← Trained U-Net weights
+          └── xgb_classifier.pkl        ← Trained XGBoost model
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4 — HOW THE AI PIPELINE WORKS (STEP BY STEP)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  STEP 1: DATA LOADING (preprocessing.py)
+  ─────────────────────────────────────────
+  • Load Landsat satellite images (1995-2014) — each image has 4 bands:
+    Red, Green, NIR (Near-Infrared), SWIR (Short-Wave Infrared)
+  • Load Sentinel-1 SAR images (2015-2024) — radar data: VV and VH polarization
+  • Load Sentinel-2 optical images (2015-2024) — 4 bands: B2, B3, B4, B8
+  • All images are standardized to 6 channels:
+    [Red, Green, NIR, SWIR, SAR_VV, SAR_VH]
+    (older Landsat years have SAR channels = 0)
+  • All pixel values normalized to range [0, 1]
+  • SAR data: Lee filter applied to remove "speckle" noise from radar
+  • Images resampled to same resolution using scipy.ndimage.zoom
+
+  STEP 2: GROUND TRUTH MASK CREATION (preprocessing.py)
+  ───────────────────────────────────────────────────────
+  • For each year, create a "mask" image where every pixel has a class label:
+    0 = Background
+    1 = Water / River
+    2 = Forest
+    3 = Agricultural land
+    4 = Wetland
+    5 = Urban / Built-up
+  • Two sources used together (hybrid approach):
+    A) Spectral method (automatic):
+       - NDWI (Normalized Difference Water Index) = (Green - NIR) / (Green + NIR)
+         → high NDWI means water/river
+       - NDVI (Normalized Difference Vegetation Index) = (NIR - Red) / (NIR + Red)
+         → high NDVI means forest/vegetation
+       - JRC (Joint Research Centre) global water occurrence mask — confirms rivers
+       - Dark + green pixels → wetland
+       - Bright, low vegetation → urban
+    B) Government shapefiles (authority override):
+       - Survey of India 1:50,000 LULC (Land Use Land Cover) shapefiles
+         for Bangalore Rural, Bangalore Urban, Mandya districts
+       - Rasterized onto the image — wherever govt data exists, it overrides
+         the spectral estimate (10-60% coverage depending on year)
+
+  STEP 3: PATCH EXTRACTION (preprocessing.py)
+  ─────────────────────────────────────────────
+  • Full image (e.g. 512×512 pixels) cannot be fed to network directly
+  • Extract 256×256 pixel patches using a sliding window
+  • Stride = 128 pixels (50% overlap during training)
+  • Only keep patches that have >2% non-background pixels
+    (avoids training on empty sky patches)
+  • Data augmentation applied:
+    - Rotate 90°, 180°, 270°
+    - Flip horizontally, flip vertically
+  • Result: 5,000–10,000 training patches per dataset
+  • Each patch: shape [6, 256, 256] (6 channels, 256×256 pixels)
+  • Each mask: shape [256, 256] (one class ID per pixel)
+
+  STEP 4: U-NET MODEL TRAINING (train.py + model.py)
+  ────────────────────────────────────────────────────
+  • U-Net is a fully convolutional neural network designed for image segmentation
+  • Architecture:
+    - Encoder: EfficientNet-B0 (5.3 million parameters)
+      * Pre-trained on ImageNet (already knows edges, textures, shapes)
+      * Extracts features at 5 different scales (resolution levels)
+    - Decoder: 5 upsampling blocks
+      * Each decoder block doubles the resolution
+      * Skip connections from encoder bring back spatial detail
+    - Output head: 1×1 convolution → 6 class logits
+  • Input: 6-channel patch [6, 256, 256]
+  • Output: 6-class probability map [6, 256, 256] → argmax → [256, 256] class IDs
+
+  Two-Stage Training:
+    Stage 1 — Decoder Warm-up (4 epochs):
+      • Encoder weights FROZEN (don't change ImageNet knowledge)
+      • Only decoder weights trained (decoder starts random)
+      • Learning rate: 3e-3 (high — decoder needs big steps to initialize)
+      • Scheduler: OneCycleLR (1 cycle over 4 epochs)
+
+    Stage 2 — Full Fine-tuning (9 epochs):
+      • Encoder weights UNFROZEN (fine-tune everything end-to-end)
+      • Learning rate: 8e-4 (lower — encoder needs gentle updates)
+      • Early stopping: stop if validation IoU doesn't improve for 4 epochs
+
+    Loss Function:
+      • 0.5 × Dice Loss + 0.5 × Cross-Entropy Loss with label smoothing 0.1
+      • Dice Loss: penalizes class imbalance (forces model to learn rare classes)
+      • Cross-Entropy: standard multi-class classification loss
+
+    Optimizer: AdamW with weight decay 1e-4
+    Batch size: 4 patches per batch
+    Gradient accumulation: 2 steps → effective batch size = 8
+    Total time: ~2 hours on GPU, overnight on CPU
+
+  Resume Support:
+    • Training saves a checkpoint (resume_state.pth) after every epoch
+    • If training is interrupted, it resumes from exact last epoch
+    • Saves: model weights, optimizer state, scheduler state, epoch number
+
+  STEP 5: INFERENCE — PREDICTING ALL 30 YEARS (predict.py)
+  ──────────────────────────────────────────────────────────
+  • Load trained model weights (unet_final.pth)
+  • For each year from 1995 to 2024:
+    - Load satellite image (6 channels)
+    - Extract patches with 25% overlap stride (lighter than training's 50%)
+    - Run 8 patches at a time (batch inference) through the model
+    - Collect predicted class logits for each patch
+    - Where patches overlap, AVERAGE the logits (voting)
+    - Take argmax → final class label per pixel
+    - Save as GeoTIFF: pred_YYYY.tif (georeferenced with lat/lon coordinates)
+  • Output: 30 prediction maps (one per year), uint8 class IDs
+
+  STEP 6: CHANGE DETECTION (change_detection.py)
+  ────────────────────────────────────────────────
+  • Load the 1995 prediction as the BASELINE (what the land looked like originally)
+  • For each year 1996–2024, compare with the 1995 baseline:
+    - Find pixels that WERE class X in 1995 but ARE NOT class X now
+    - These are "encroached" pixels
+    - Find pixels that WERE NOT class X in 1995 but ARE class X now
+    - These are "restored" pixels
+  • Calculate area in hectares:
+    - Landsat: each pixel = 30m × 30m = 900 m² = 0.09 ha
+    - Sentinel: each pixel = 10m × 10m = 100 m² = 0.01 ha
+  • Output per year:
+    - Encroached area (ha) and percentage for Water, Forest, Agri, Wetland
+    - Total encroachment (ha)
+    - Change map GeoTIFF (negative = loss, positive = gain)
+  • Save all to encroachment_stats.json and encroachment_stats.csv
+
+  STEP 7: ENCROACHMENT TYPE CLASSIFICATION (classification.py)
+  ─────────────────────────────────────────────────────────────
+  • XGBoost classifies WHAT TYPE of encroachment occurred for each region
+  • For each connected encroached region (from change maps):
+    Extract 8 features:
+    1. area_pixels     — size of the region
+    2. perimeter       — boundary length
+    3. circularity     — shape measure (4πA/P²); circles=1, irregular<1
+    4. mean_intensity  — average pixel brightness
+    5. std_intensity   — variation in brightness
+    6. glcm_contrast   — texture roughness (GLCM = Gray Level Co-occurrence Matrix)
+    7. glcm_homogeneity — texture smoothness
+    8. dist_to_center  — distance to image center (urban proxy)
+  • Train XGBoost on labeled regions (200 trees, max depth 6)
+  • Predict encroachment type: River→Urban, Forest→Agriculture, etc.
+  • Save trained model as xgb_classifier.pkl
+
+  STEP 8: EXPLAINABILITY — WHY DID THE AI DECIDE THIS? (explainability.py)
+  ──────────────────────────────────────────────────────────────────────────
+  GradCAM (Gradient-weighted Class Activation Mapping):
+    • Hook into the last EfficientNet encoder block
+    • Pass 5 sample training patches forward
+    • Compute gradients of the predicted class w.r.t. feature maps
+    • Positive gradients → regions that SUPPORT the classification
+    • Create heatmap: red/yellow = AI looked here most, blue = ignored
+    • Save side-by-side: [Original RGB] | [Heatmap] | [Overlay]
+    • Purpose: Proves the AI is looking at the RIGHT features
+               (e.g. for water detection, it should focus on blue/dark areas)
+
+  SHAP (SHapley Additive exPlanations):
+    • Apply to XGBoost classifier
+    • SHAP values show: "by how much does feature X push the prediction?"
+    • Positive SHAP = pushes toward encroachment
+    • Negative SHAP = pushes against encroachment
+    • Summary plot: horizontal bars showing average impact of each feature
+    • Waterfall plot: single prediction breakdown
+    • Purpose: Shows which features (NDWI drop, texture change, etc.)
+               were most important in detecting encroachment
+
+  STEP 9: GOVERNMENT VALIDATION (generate_validation_samples.py)
+  ───────────────────────────────────────────────────────────────
+  • Compares AI predictions against official government survey data
+  • For each land class (Water, Forest, Agricultural, Wetland, Urban):
+    1. Load government LULC shapefile (Survey of India 1:50,000)
+    2. Find 256×256 regions with highest concentration of that class
+    3. Fetch actual satellite imagery from ESRI World Imagery tiles
+    4. Run AI model inference on that patch
+    5. Overlay government boundary polygon on the satellite image
+    6. Create 3-panel comparison image:
+       Panel 1: Real satellite photo with red government boundary drawn on it
+       Panel 2: Government LULC classification (official ground truth)
+       Panel 3: AI model prediction
+    7. Calculate match percentage (government vs AI)
+  • Shows: "Our AI agrees with official government survey data"
+
+  STEP 10: REPORT GENERATION (report_generator.py)
+  ──────────────────────────────────────────────────
+  • Creates PDF report with FPDF2 library
+  • Sections:
+    1. Cover page: title, study period, date, coordinates
+    2. Executive Summary: total encroachment, per-class breakdown bullets
+    3. Methodology: data sources, model architecture, pipeline steps
+    4. Year-by-year table: columns = Year, River, Forest, Agri, Wetland, Total
+    5. GradCAM gallery: first 3 heatmap images with captions
+    6. SHAP feature importance plot
+  • All text in black, grey section headers, Latin-1 safe encoding
+  • Output: encroachment_report_1995_2024.pdf
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 5 — SATELLITE DATA DETAILS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ── Landsat Satellites (1995–2014) ─────────────────────────────────────────
+  • Resolution: 30 meters per pixel (1 pixel = 30m × 30m on ground)
+  • Temporal: 1 image per year (best cloud-free composite)
+  • Bands collected:
+    - Band 3 (Red): 0.63-0.69 µm  — vegetation, soil differentiation
+    - Band 2 (Green): 0.52-0.60 µm — peak vegetation reflectance
+    - Band 4 (NIR): 0.77-0.90 µm  — vegetation health, water boundaries
+    - Band 5 (SWIR): 1.55-1.75 µm — soil moisture, urban vs vegetation
+  • Satellites used: Landsat 4/5 (1995-1999), Landsat 7 (2000-2012),
+                     Landsat 8 (2013-2014)
+
+  ── Sentinel-2 Optical (2015–2024) ────────────────────────────────────────
+  • Resolution: 10 meters per pixel (3× better than Landsat)
+  • Temporal: 1 image per year (cloud-free composite)
+  • Bands collected:
+    - B2 (Blue): 490 nm
+    - B3 (Green): 560 nm
+    - B4 (Red): 665 nm
+    - B8 (NIR): 842 nm
+  • Advantage: higher resolution, more recent, better cloud screening
+
+  ── Sentinel-1 SAR (2015–2024) ────────────────────────────────────────────
+  • SAR = Synthetic Aperture Radar (active sensor — sends and receives radar)
+  • Works day AND night, penetrates cloud cover (unlike optical sensors)
+  • Resolution: 10 meters
+  • Bands: VV (co-polarization), VH (cross-polarization)
+  • VV sensitive to: urban structures, water surfaces
+  • VH sensitive to: vegetation volume, rough terrain
+  • Lee filter applied (3×3 window) to reduce radar speckle noise
+  • Advantage: Works even during monsoon season when clouds block optical
+
+  ── Why 6 Channels? ───────────────────────────────────────────────────────
+  • Combining optical + radar gives much richer information than either alone
+  • Channel 1 (Red) + Channel 2 (Green) + Channel 3 (NIR) + Channel 4 (SWIR)
+    → from optical satellites → vegetation, water, soil discrimination
+  • Channel 5 (SAR VV) + Channel 6 (SAR VH)
+    → from radar satellite → structure, moisture, cloud-independent info
+  • U-Net processes all 6 together to learn complex multi-spectral patterns
+
+  ── Key Spectral Indices ───────────────────────────────────────────────────
+  • NDWI = (Green - NIR) / (Green + NIR)
+    Range: -1 to +1
+    > 0.1  = water/river presence
+    < 0    = dry land
+    Used for: detecting river encroachment, validation proof
+
+  • NDVI = (NIR - Red) / (NIR + Red)
+    Range: -1 to +1
+    > 0.4  = dense vegetation / forest
+    0.1-0.4 = sparse vegetation / agriculture
+    < 0.1  = urban / bare soil
+    Used for: detecting forest encroachment, validation proof
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 6 — WHAT EACH PAGE IN THE APP SHOWS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PAGE 1 — HOME / DASHBOARD
+  ─────────────────────────────────────────────────────────────────────────
+  • The first page user sees when app opens
+  • Shows the ARIA logo and project title
+  • System status panel: checks if backend (Python API) is running
+  • Model status indicator: is U-Net model trained and ready?
+  • Data status: are satellite images loaded and processed?
+  • Quick-action buttons: go directly to Detect, Statistics, Map pages
+  • Animated particle background (canvas particles orbiting)
+  • Top navigation bar with:
+    - "API ONLINE" green badge when FastAPI is running
+    - "GESTURE" badge when hand control is active
+    - Traffic-light status dots (red/yellow/green system health)
+  • Purpose: Landing page to verify system is operational before running detection
+
+  PAGE 2 — STATISTICS / DATA
+  ─────────────────────────────────────────────────────────────────────────
+  • Shows year-by-year numerical data from the detection results
+  • Yearly encroachment statistics table:
+    Columns: Year | River (ha) | Forest (ha) | Agricultural (ha) | Wetland (ha) | Total (ha)
+    Rows: 1995 to 2024 (one row per year)
+    Red cells indicate higher encroachment years
+  • Per-class breakdown cards:
+    - Water/River encroachment: total hectares lost since 1995
+    - Forest encroachment: total hectares lost since 1995
+    - Agricultural encroachment: total hectares converted to urban
+    - Wetland encroachment: total hectares lost since 1995
+  • Trend indicator: showing if encroachment is increasing or decreasing
+  • Bar chart: total encroachment per year (X = year, Y = hectares)
+  • Source: data loaded from encroachment_stats.json via /api/stats endpoint
+  • Purpose: Gives government/researcher a quantitative view of
+             how much land has been lost year by year
+
+  PAGE 3 — DETECT / RUN PIPELINE
+  ─────────────────────────────────────────────────────────────────────────
+  • The "Run Detection" control panel
+  • Input fields:
+    - Year From: start year (default 1995)
+    - Year To: end year (default 2024)
+    - Retrain checkbox: force retrain even if model already exists
+  • "Run Detection" button: starts the full 8-step AI pipeline
+  • Real-time progress bar (updates live via SSE streaming):
+    Shows messages like:
+    "Loading satellite data..."
+    "Extracting patches (1200 patches)..."
+    "Training U-Net — Epoch 3/13, IoU: 0.42..."
+    "Running inference on 1995..."
+    "Running inference on 2024..."
+    "Computing change detection..."
+    "Generating GradCAM explanations..."
+    "Generating validation samples..."
+    "Done! Report saved to reports/"
+  • Pipeline status log (scrollable text area showing all steps)
+  • Government Dataset Validation Evidence section:
+    4 cards showing satellite image + government LULC boundary for:
+    - Water/River class (location: near Kanakapura, lat ~12.883°N)
+    - Forest class (location: near Bannerghatta, lat ~12.850°N)
+    - Agricultural class (location: Kanakapura farmlands, lat ~12.720°N)
+    - Wetland class (location: Varthur area, lat ~12.920°N)
+    Each card shows:
+    - Real satellite image (256×256 px)
+    - Red overlay = government survey boundary
+    - Match % between AI prediction and government data
+    - "Retrain to improve" if match is low
+  • "Explainable AI" section below:
+    6-step visual walkthrough of how ARIA detects encroachment:
+    Step 1: Satellite Image (6-band input)
+    Step 2: U-Net AI Model (pixel-by-pixel classification)
+    Step 3: Land Cover Map (color-coded output)
+    Step 4: Change Detection (compare vs 1995)
+    Step 5: GradCAM (shows which pixels the AI focused on)
+    Step 6: SHAP (shows which features mattered most)
+  • Purpose: This is the main operational page — runs the full detection
+             and explains to government users HOW the AI works and WHY
+             the results can be trusted
+
+  PAGE 4 — MAP INTELLIGENCE / TIMELINE
+  ─────────────────────────────────────────────────────────────────────────
+  • Interactive map using Leaflet.js
+  • Base layer: ESRI World Imagery (real satellite tiles as background)
+  • Year slider: scrub through 1995–2024 to see how land changed
+  • Layer controls (toggle on/off):
+    - Prediction overlay: color-coded land cover map for selected year
+      Blue = Water | Dark Green = Forest | Yellow = Agriculture
+      Cyan = Wetland | Red = Urban
+    - Change map overlay: Red = encroached, Green = restored vs 1995
+    - Government LULC polygons: white outlines from official survey
+    - Encroachment zones: orange/red highlighted areas of concern
+    - River boundaries shapefile: blue lines of Arkavathi/Vrishabhavathi
+  • Click any pixel on the map → pixel history popup:
+    Shows a small chart of what class that exact lat/lon was
+    from 1995 to 2024 (was it forest in 1995? When did it become urban?)
+  • GeoJSON overlays use organic polygon shapes:
+    - Morphological cleaning to remove noise
+    - Shapely unary_union merges connected components
+    - simplify(0.0008) creates smooth terrain-following outlines
+    - Not pixelated blocks — natural-looking boundaries
+  • Study area boundary box shown on map
+    (lat 12.7–13.3°N, lon 77.2–77.8°E)
+  • Pinch gesture to zoom in/out (when gesture control active)
+  • Purpose: Visual evidence layer — government officials can see
+             EXACTLY where on the map encroachment occurred,
+             click on specific areas to see historical class changes,
+             and compare AI prediction with official survey data
+
+  PAGE 5 — EXPLAINABLE AI (XAI)
+  ─────────────────────────────────────────────────────────────────────────
+  • This page explains WHY the AI made its predictions
+  • GradCAM section:
+    - Shows heatmap images for sample satellite patches
+    - Each heatmap is 3 panels side by side:
+      Left: Original satellite RGB image (what the camera saw)
+      Middle: GradCAM heatmap (where AI looked — red=high attention, blue=low)
+      Right: Overlay (heatmap on top of original image)
+    - Caption explains: "Bright regions = AI focused here most"
+    - Navigation arrows to see multiple sample patches
+    - For river/water: AI should glow red on blue/dark water pixels
+    - For forest: AI should glow on dark green dense vegetation pixels
+    - For urban: AI should glow on bright grey/white built-up pixels
+    - Shows model is not guessing — it's looking at the RIGHT pixels
+  • SHAP section:
+    - Feature importance bar chart
+    - Shows 8 features used by XGBoost classifier
+    - Long bar = that feature had high impact on predictions
+    - Top features usually: NDWI value, texture contrast, area_pixels
+    - Color: red bars = pushed toward encroachment prediction
+             blue bars = pushed against encroachment prediction
+    - Proves which physical measurements matter most
+  • Model confidence section:
+    - Per-class prediction confidence
+    - IoU (Intersection over Union) metric per class
+    - Overall model accuracy
+  • Purpose: Required for government trust — proves the AI is not a black box
+             Officials need to see WHY the AI flagged a region before
+             sending enforcement teams to the field
+
+  PAGE 6 — ARIA ASSISTANT (AI CHATBOT)
+  ─────────────────────────────────────────────────────────────────────────
+  • Conversational AI interface powered by local LLM (Ollama)
+  • Chat window showing conversation history
+  • Text input field to type questions
+  • Send button (and Enter key)
+  • Streaming responses — text appears word by word (like ChatGPT)
+  • ARIA has access to detection results as context:
+    - Knows the encroachment statistics per year and class
+    - Knows the study area coordinates and details
+    - Knows the model architecture and methodology
+  • Example questions you can ask:
+    "How much forest was lost between 2000 and 2024?"
+    "Which class had the highest encroachment?"
+    "What is NDWI and how does it detect rivers?"
+    "Explain what GradCAM shows in this project"
+    "What year had the highest urban encroachment?"
+    "Is the encroachment getting better or worse?"
+  • Responses are grounded in actual detection data
+  • Conversation reset button: clears history and starts fresh
+  • Fully local — no internet connection required
+    All processing happens on the same computer
+    No data sent to OpenAI or any cloud server
+  • Purpose: Makes the system accessible to non-technical government officials
+             They can ask questions in plain English and get factual answers
+             about what the AI detected in their jurisdiction
+
+  PAGE 7 — REPORTS
+  ─────────────────────────────────────────────────────────────────────────
+  • PDF report generation control panel
+  • Input fields:
+    - Report Title: customizable heading
+    - Year From / Year To: range for report
+  • "Generate Report" button: calls /api/report endpoint
+  • Shows generation progress: "Compiling statistics...", "Adding charts..."
+  • Download button appears when PDF is ready
+  • Report preview panel showing first page of generated PDF
+  • List of previously generated reports with download links
+  • PDF report contents (auto-generated):
+    - Cover page: ARIA title, study period, date, coordinates
+    - Executive Summary: total encroachment in hectares, per-class bullets
+    - Methodology: satellite sources, model architecture, pipeline
+    - Year-by-Year Table: River, Forest, Agri, Wetland, Total columns
+    - GradCAM images: 3 sample heatmaps with explanations
+    - SHAP plot: feature importance visualization
+  • File saved as: encroachment_report_1995_2024.pdf
+  • Purpose: Formal document for government submission, academic presentation,
+             or court evidence in encroachment legal cases
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 7 — HAND GESTURE CONTROL SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  • Hands-free control of the entire application using a webcam
+  • Uses Google MediaPipe HandLandmarker (tracks 21 landmarks per hand)
+  • Runs as a separate Python thread, streams gestures via SSE to frontend
+
+  Single-Hand Gestures:
+  ─────────────────────
+  • Swipe Right (open palm, move right) → Next page
+  • Swipe Left  (open palm, move left)  → Previous page
+  • Fist (hold 0.6 seconds)             → Lock page (freeze all controls)
+  • Open Palm (hold 0.6 seconds)        → Unlock page
+  • Point — only index finger (hold 0.5s) → Cursor mode ON/OFF
+  • Peace Sign — index + middle (hold 0.5s) → Toggle map legend
+  • Thumbs Up (hold 0.55s)             → Confirm / click primary button
+  • Pinch Open (thumb+index spread)    → Map zoom in
+  • Pinch Close (thumb+index close)    → Map zoom out
+
+  Two-Hand Gestures:
+  ──────────────────
+  • 2-Palm Scroll: one hand still (anchor) + other hand moves UP/DOWN/LEFT/RIGHT
+    → Scrolls the page content in that direction
+  • Both Hands Expand (push apart)     → Large map zoom in
+  • Both Hands Collapse (push together) → Large map zoom out
+  • Both Hands Rotate Clockwise        → Pan map right
+  • Both Hands Rotate Counter-Clockwise → Pan map left
+  • Clap (bring both hands together)   → Go to Home page
+
+  Anti-False-Positive Mechanisms:
+  ────────────────────────────────
+  • Hold timer: static gestures (fist, palm) must be held for minimum time
+    before firing — prevents accidental flashes triggering lock
+  • Swipe lockout: after a swipe fires, 0.60s of history is FROZEN
+    (prevents return movement of hand being detected as opposite swipe)
+  • Swipe settle: after lockout, 0.45s settle window where history builds
+    but swipe is not evaluated (total dead time = 1.05s between swipes)
+  • Entry grace: when hand enters camera from off-screen, 0.55s grace period
+    where no gestures fire (prevents "unlock" from triggering as arm enters)
+  • Velocity check: static shapes (lock/unlock) not evaluated while hand is moving
+  • Per-gesture cooldowns: swipe = 0.55s, scroll = 0.18s, lock/unlock = 1.20s
+
+  Technical Details:
+  ──────────────────
+  • Camera: 640×480, 30 fps capture
+  • Processing: every 2nd frame → ~15fps to MediaPipe on 320×240 resize
+  • MediaPipe confidence: 0.60 detection, 0.60 presence, 0.50 tracking
+  • Frame feed: MJPEG stream shown in the gesture overlay panel
+  • Gesture stream: SSE (Server-Sent Events) from Python to JavaScript
+  • CPU optimized: 4× fewer pixels (320×240 vs 640×480) for MediaPipe
+  • Non-blocking queue: put_nowait() with dead-listener cleanup
+    (prevents Python detector thread from stalling on slow consumers)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 8 — API ARCHITECTURE (How Frontend Talks to Backend)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  • Backend runs as a FastAPI server on http://127.0.0.1:8000
+  • Frontend (Electron) calls these endpoints via fetch() in JavaScript
+  • 35+ REST API endpoints organized by category:
+
+  System Status:
+    GET  /api/status                    → model ready? data loaded?
+    GET  /api/image/{year}              → satellite image thumbnail
+
+  Pipeline Control:
+    POST /api/detect                    → start detection pipeline
+    GET  /api/detect/stream             → SSE stream of progress messages
+
+  Detection Results:
+    GET  /api/stats                     → yearly stats JSON
+    GET  /api/prediction/{year}         → color-coded land cover map
+    GET  /api/changemap/{year}          → change vs 1995 (red/green)
+    GET  /api/class_areas_trend         → area (ha) per class per year
+    GET  /api/pixel_history             → 30-year history for one pixel
+
+  Map Data (GeoJSON):
+    GET  /api/geojson_overlay/{year}    → prediction polygons (organic shapes)
+    GET  /api/geojson_lulc/{year}       → government survey polygons
+    GET  /api/geojson_encroachment/{y1}/{y2}  → encroachment zones
+
+  Explainability:
+    GET  /api/xai/gradcam/{idx}         → GradCAM heatmap image
+    GET  /api/xai/shap                  → SHAP summary plot
+
+  Validation:
+    GET  /api/validation_samples        → 3-panel comparison images
+    GET  /api/proof/{y1}/{y2}           → spectral validation (NDWI/NDVI)
+
+  Chatbot:
+    POST /api/chat                      → query LLM
+    POST /api/chat/stream               → streaming LLM response (SSE)
+
+  Reports:
+    POST /api/report                    → generate PDF
+    GET  /api/report/{filename}         → download PDF
+
+  Gesture Control:
+    POST /api/gesture/start             → start webcam
+    POST /api/gesture/stop              → stop webcam
+    GET  /api/gesture/stream            → SSE gesture event stream
+    GET  /api/gesture/video             → MJPEG webcam feed
+
+  How SSE (Server-Sent Events) works:
+  ─────────────────────────────────────
+  • SSE is a one-way stream from server to client (not WebSocket)
+  • Frontend: const es = new EventSource("/api/detect/stream")
+              es.onmessage = (e) => { update progress bar }
+  • Backend: yield "data: {\"phase\":\"train\",\"msg\":\"Epoch 3/13\"}\n\n"
+  • No polling needed — server pushes updates in real time
+  • Used for: pipeline progress, gesture events, chat responses
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 9 — U-NET MODEL DETAILS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  What is Semantic Segmentation?
+  ──────────────────────────────
+  • Assigns a class label to EVERY SINGLE PIXEL in an image
+  • Not just "is there a river in this image?" (classification)
+  • But "which exact pixels are river? which are forest? which are urban?"
+  • This is needed for area calculation (count pixels × pixel size = hectares)
+
+  U-Net Architecture (Why U-Net?):
+  ─────────────────────────────────
+  • Originally designed for medical image segmentation (2015, MICCAI)
+  • Excellent for small training datasets (uses skip connections)
+  • Works well on satellite images (same principle — spatial features matter)
+  • The "U" shape: encoder compresses (extracts features), decoder expands (restores resolution)
+
+       Input [6, 256, 256]
+           ↓
+  EfficientNet-B0 Encoder (pre-trained on ImageNet):
+    Level 1: [16, 128, 128]   ← stride 2
+    Level 2: [24, 64, 64]     ← stride 2
+    Level 3: [40, 32, 32]     ← stride 2
+    Level 4: [80, 16, 16]     ← stride 2
+    Level 5: [112, 8, 8]      ← bottleneck
+           ↓
+  U-Net Decoder:
+    Upsample 2× → concat skip from encoder → conv
+    (5 upsampling blocks, restoring resolution at each step)
+           ↓
+    Output [6, 256, 256] logits → argmax → [256, 256] class IDs
+
+  EfficientNet-B0 Encoder (Why EfficientNet?):
+  ─────────────────────────────────────────────
+  • Compound scaling: scales width, depth, resolution together
+  • 5.3M parameters vs ResNet-34's 21M (4× smaller, 3× faster)
+  • Better accuracy per FLOP than older architectures
+  • Pre-trained on ImageNet — already knows edges, textures, shapes
+  • Just needs fine-tuning to understand satellite-specific patterns
+
+  Loss Function (Why Dice + CrossEntropy?):
+  ──────────────────────────────────────────
+  • Land cover is imbalanced: 60% background, 20% forest, 5% water, etc.
+  • CrossEntropy alone: model learns to predict background everywhere
+    (gets high accuracy doing nothing useful)
+  • Dice Loss: directly optimizes the overlap (IoU) between prediction and truth
+    Dice = 2 × |Pred ∩ True| / (|Pred| + |True|)
+    Penalizes missing small classes like wetland and water
+  • Combined 50/50: stable training + good small-class performance
+
+  Training Metric — IoU (Intersection over Union):
+  ─────────────────────────────────────────────────
+  • IoU = (area of overlap) / (area of union) for each class
+  • 0.0 = no overlap (terrible), 1.0 = perfect overlap
+  • mIoU = mean IoU across all 6 classes
+  • After Stage 1 (decoder warm-up): IoU ≈ 0.393
+  • Target: IoU > 0.50 after full fine-tuning
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 10 — XGBOOST ENCROACHMENT CLASSIFIER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Why a second classifier (XGBoost) on top of U-Net?
+  ────────────────────────────────────────────────────
+  • U-Net tells us WHAT class each pixel is now
+  • Change detection tells us WHERE encroachment happened
+  • XGBoost tells us WHAT TYPE of encroachment:
+    "River → Urban" vs "Forest → Agriculture" vs "Wetland → Urban"
+    This classification of encroachment type has legal and policy implications
+
+  Feature Engineering:
+  ─────────────────────
+  • Each connected encroached region (group of adjacent changed pixels) becomes one sample
+  • Extract 8 handcrafted features from each region:
+
+  1. area_pixels:
+     Total pixel count of the region
+     Large regions = significant land-use change, not just noise
+
+  2. perimeter:
+     Boundary length of the region
+     Calculated from connected component analysis
+
+  3. circularity = 4π × area / perimeter²:
+     Measure of shape regularity
+     Circles = 1.0 (natural features like ponds)
+     Irregular = <0.3 (urban sprawl tends to be angular and irregular)
+
+  4. mean_intensity:
+     Average pixel brightness of the region across all 6 bands
+     Urban areas are brighter than vegetation
+
+  5. std_intensity:
+     Variation in brightness across the region
+     High variation = mixed land use (transition zone)
+
+  6. glcm_contrast:
+     Gray Level Co-occurrence Matrix texture feature
+     High contrast = rough texture (urban with buildings/roads)
+     Low contrast = smooth texture (water, homogeneous crop fields)
+
+  7. glcm_homogeneity:
+     Texture regularity measure
+     High = very uniform region (water surface, flat farmland)
+     Low = heterogeneous (mixed urban + vegetation)
+
+  8. dist_to_center:
+     Distance of the region centroid from image center
+     Proxy for proximity to urban core
+     Regions close to center more likely to be urban sprawl
+
+  XGBoost Model:
+  ───────────────
+  • Gradient Boosted Decision Trees (ensemble of 200 trees)
+  • Max depth: 6 levels per tree
+  • Learning rate: 0.1
+  • Column subsampling: 80% of features per tree (regularization)
+  • Train/Test split: 80/20 with stratification
+  • Fallback: K-Means clustering (4 clusters) if labeled regions are too few
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 11 — WHAT MAKES THIS PROJECT UNIQUE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. 30-YEAR TEMPORAL ANALYSIS
+     • Most satellite AI projects analyze one time period
+     • This system processes ALL 30 years (1995–2024) in one pipeline
+     • Shows encroachment progression year by year
+
+  2. MULTI-SENSOR FUSION
+     • Combines 3 different satellites: Landsat + Sentinel-1 + Sentinel-2
+     • Handles the sensor transition in 2015 (Landsat → Sentinel)
+     • Radar (SAR) + optical fusion handles cloudy monsoon periods
+
+  3. GOVERNMENT DATA INTEGRATION
+     • Uses official Survey of India 1:50,000 LULC shapefiles
+     • AI predictions validated against government ground truth
+     • Makes results defensible in legal/administrative contexts
+
+  4. EXPLAINABLE AI (XAI)
+     • Not just "encroachment detected" but WHY the model said so
+     • GradCAM: visual proof of which pixels drove the decision
+     • SHAP: quantitative proof of which features mattered
+     • Critical for government officials who need to trust AI before action
+
+  5. LOCAL LLM ASSISTANT
+     • Fully offline AI chatbot embedded in the system
+     • No data leaves the computer (privacy, no cloud dependency)
+     • Answers questions about detection results in plain language
+
+  6. GESTURE CONTROL
+     • Hands-free navigation via webcam
+     • 17 different gestures recognized
+     • Useful for field/tablet deployment
+     • Advanced false-positive prevention (lockout, settle, entry grace)
+
+  7. FULL-STACK DESKTOP APPLICATION
+     • Python AI backend + JavaScript frontend + REST API
+     • Everything in one executable app
+     • Real-time pipeline progress (SSE streaming)
+     • No browser required — self-contained Electron desktop app
+
+  8. HYBRID LABELING STRATEGY
+     • Combines spectral analysis (NDVI, NDWI, JRC) with government shapefiles
+     • More accurate than pure spectral, more automated than pure manual
+     • Overcomes scarcity of labeled satellite training data
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 12 — HOW TO RUN THE PROJECT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Step 1: Start the Python backend (FastAPI server)
+    > cd c:\caira\encroachment_detection\backend
+    > python main.py
+    → Server starts on http://127.0.0.1:8000
+    → "API ONLINE" badge will turn green in the app
+
+  Step 2: Launch the Electron desktop app
+    > cd c:\caira\encroachment_detection\frontend
+    > .\node_modules\electron\dist\electron.exe .
+    → Desktop window opens with ARIA UI
+
+  Step 3: Run detection (inside the app)
+    → Click "Detect" in the left sidebar
+    → Click "Run Detection" button
+    → Watch real-time pipeline progress
+    → Wait for "Done!" status
+
+  Step 4: Explore results
+    → Statistics page: see yearly numbers
+    → Map page: interactive map with overlays
+    → XAI page: see GradCAM and SHAP explanations
+    → Reports page: generate and download PDF
+
+  Optional: Enable gesture control
+    → Click "GESTURE" button in top bar
+    → Allow webcam access
+    → Use hand gestures to navigate
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 13 — COMPLETE LIST OF AI/ML CONCEPTS USED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Deep Learning Concepts:
+  ────────────────────────
+  • Semantic Segmentation          — pixel-level classification
+  • Encoder-Decoder Architecture   — U-Net structure
+  • Transfer Learning              — EfficientNet pre-trained on ImageNet
+  • Fine-tuning                    — two-stage unfreezing strategy
+  • Sliding-Window Inference       — patch-based prediction of large images
+  • Skip Connections               — preserve spatial detail in decoder
+  • Batch Normalization            — inside EfficientNet blocks
+  • OneCycleLR Scheduler           — super-convergence training schedule
+  • Gradient Accumulation          — simulate larger batch size on small memory
+  • Early Stopping                 — prevent overfitting
+  • Label Smoothing                — regularization in cross-entropy loss
+  • Dice Loss                      — handle class imbalance
+  • IoU / mIoU                     — segmentation evaluation metric
+
+  Classical ML Concepts:
+  ───────────────────────
+  • Gradient Boosted Decision Trees (XGBoost) — encroachment type classifier
+  • Feature Engineering            — handcrafted features from image regions
+  • GLCM Texture Features          — Gray Level Co-occurrence Matrix
+  • Train/Test Split               — 80/20 with stratification
+  • K-Means Clustering             — fallback unsupervised classifier
+
+  Explainability / XAI:
+  ──────────────────────
+  • GradCAM                        — gradient-based visual explanation
+  • SHAP (TreeExplainer)           — game-theory-based feature importance
+  • Saliency Maps                  — related to GradCAM concept
+
+  Computer Vision Concepts:
+  ──────────────────────────
+  • Multi-spectral Image Analysis  — 6-band satellite imagery
+  • Band Normalization             — [0, 1] scaling
+  • NDVI, NDWI Indices             — spectral vegetation/water proxies
+  • Connected Component Analysis   — finding distinct encroached regions
+  • Morphological Operations       — binary_opening to clean prediction noise
+  • Speckle Filtering (Lee Filter) — SAR radar noise reduction
+  • Image Resampling               — scipy.ndimage.zoom for resolution alignment
+
+  Geospatial Concepts:
+  ─────────────────────
+  • GeoTIFF                        — georeferenced raster format
+  • Coordinate Reference System (CRS) — WGS84 lat/lon
+  • Shapefile Rasterization        — vector polygons → pixel masks
+  • GeoJSON                        — geographic data format for web maps
+  • Change Detection               — temporal raster comparison
+  • Area Calculation               — pixel count × resolution² → hectares
+
+  Software Engineering Concepts:
+  ───────────────────────────────
+  • REST API                       — FastAPI endpoints
+  • Server-Sent Events (SSE)       — real-time streaming
+  • Electron (desktop apps)        — Chromium + Node.js wrapper
+  • Threading                      — gesture detector on separate thread
+  • Non-blocking I/O               — put_nowait() for gesture queue
+  • Checkpoint/Resume              — save and restore training state
+  • Caching                        — skip pipeline stages if outputs exist
+
+  Hand Gesture AI:
+  ─────────────────
+  • MediaPipe HandLandmarker       — 21-point hand landmark detection
+  • Velocity-based Gesture         — swipe detection from position history
+  • Hold Timer Pattern             — require gesture held N seconds
+  • State Machine                  — per-hand gesture state tracking
+  • False-Positive Prevention      — lockout/settle/entry-grace periods
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 14 — QUICK SUMMARY FOR PRESENTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  What it is:
+    AI desktop app that automatically detects river/forest/wetland encroachment
+    across 30 years of satellite data for Karnataka, India
+
+  The problem it solves:
+    Manually monitoring 4,000 sq km of land for illegal encroachment is
+    impossible for government agencies. ARIA automates this with satellite AI.
+
+  How it works (1 sentence):
+    Satellite images from 1995 to 2024 are fed into a U-Net deep learning model
+    that labels every pixel as river/forest/agriculture/wetland/urban,
+    and any pixel that changed from protected to urban is flagged as encroachment.
+
+  Key numbers:
+    • 30 years of data (1995-2024)
+    • 3 satellites: Landsat, Sentinel-1, Sentinel-2
+    • 6 input channels per image
+    • 6 land cover classes predicted
+    • 256×256 pixel patches (5,000+ training samples)
+    • 35+ API endpoints
+    • 17 hand gestures recognized
+    • 7 pages in the desktop UI
+    • Fully offline (no internet required for detection)
+
+  The stack in one line:
+    PyTorch U-Net + XGBoost + MediaPipe + FastAPI + Electron + Leaflet.js + Ollama
+
+================================================================================
+  END OF DOCUMENT
+================================================================================

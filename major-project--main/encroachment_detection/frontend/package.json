@@ -1,0 +1,14 @@
+{
+  "name": "aria-encroachment-detection",
+  "version": "3.0.0",
+  "description": "ARIA — Automated River & Landscape Intelligence Analyst. AI-based encroachment detection desktop app.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Vignesh N",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.3.3"
+  }
+}

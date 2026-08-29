@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash('C:\\\\anaconda\\\\python.exe' -c ' *)",
+      "Bash(powershell -c \"Get-Process -Name python -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count\")",
+      "Bash(\"C:\\\\anaconda\\\\python.exe\" run_inference_amplified.py)",
+      "Bash(\"C:\\\\anaconda\\\\python.exe\" run_forest_resolve.py)"
+    ]
+  }
+}

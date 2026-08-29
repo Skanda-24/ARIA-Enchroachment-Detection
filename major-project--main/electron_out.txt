@@ -1,0 +1,2 @@
+DEBUG process.type: undefined
+DEBUG typeof electron: string | keys: C:\caira\encroachment_detection\frontend\node_modules\electr

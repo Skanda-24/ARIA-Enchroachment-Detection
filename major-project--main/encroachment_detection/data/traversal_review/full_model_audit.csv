@@ -1,0 +1,26 @@
+metric,value_ha,note
+river_buffer_violation_model_footprint,475.16,"current headline, drawn around unverified model river"
+river_buffer_violation_confirmed_footprint,368.06,drawn around independently confirmed river only
+govt_urban_pct_all_Water_pixels,5.3,% of this class govt-classified built-up today
+govt_urban_pct_transition_Water_pixels,65.8,% of the class->Urban transition subset govt-classified built-up today
+govt_urban_pct_all_Forest_pixels,5.2,% of this class govt-classified built-up today
+govt_urban_pct_transition_Forest_pixels,56.7,% of the class->Urban transition subset govt-classified built-up today
+govt_urban_pct_all_Agricultural_pixels,7.1,% of this class govt-classified built-up today
+govt_urban_pct_transition_Agricultural_pixels,44.2,% of the class->Urban transition subset govt-classified built-up today
+forest_encroachment_claimed,943.64,raw model claim
+forest_spectrally_verified_persistent,398.14,NDVI>0.4 in >=7/10 early years
+forest_never_looked_like_forest,8.55,model error
+agri_conversion_claimed,18793.35,"raw model claim (legal conversion, not encroachment)"
+agri_spectrally_verified,17890.31,"NDVI in [0.1,0.4) in some early year"
+Forest_transition_govt_NoGovtCoverage,394.97,current govt classification of claimed pixels
+Forest_transition_govt_Water,2.97,current govt classification of claimed pixels
+Forest_transition_govt_Forest,47.74,current govt classification of claimed pixels
+Forest_transition_govt_Agricultural,186.68,current govt classification of claimed pixels
+Forest_transition_govt_Wetland,0.01,current govt classification of claimed pixels
+Forest_transition_govt_Urban/Built-up,311.27,current govt classification of claimed pixels
+Agricultural_transition_govt_NoGovtCoverage,3033.38,current govt classification of claimed pixels
+Agricultural_transition_govt_Water,16.52,current govt classification of claimed pixels
+Agricultural_transition_govt_Forest,3.69,current govt classification of claimed pixels
+Agricultural_transition_govt_Agricultural,8771.36,current govt classification of claimed pixels
+Agricultural_transition_govt_Wetland,1.99,current govt classification of claimed pixels
+Agricultural_transition_govt_Urban/Built-up,6966.41,current govt classification of claimed pixels

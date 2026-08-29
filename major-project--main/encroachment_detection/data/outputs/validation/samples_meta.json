@@ -1,0 +1,82 @@
+[
+  {
+    "class": "Water/River",
+    "match_pct": 98.8,
+    "image": "validation_Water_River_2026.png",
+    "year": 2026,
+    "class_fraction": 0.612,
+    "bbox": [
+      77.33798,
+      12.96654,
+      77.36098,
+      12.98953
+    ],
+    "window_px": 256,
+    "resolution_m": 10,
+    "window_km2": 6.55
+  },
+  {
+    "class": "Forest",
+    "match_pct": 99.3,
+    "image": "validation_Forest_2026.png",
+    "year": 2026,
+    "class_fraction": 0.751,
+    "bbox": [
+      77.55646,
+      12.77106,
+      77.57946,
+      12.79406
+    ],
+    "window_px": 256,
+    "resolution_m": 10,
+    "window_km2": 6.55
+  },
+  {
+    "class": "Agricultural",
+    "match_pct": 93.4,
+    "image": "validation_Agricultural_2026.png",
+    "year": 2026,
+    "class_fraction": 0.938,
+    "bbox": [
+      77.75194,
+      13.12752,
+      77.77494,
+      13.15052
+    ],
+    "window_px": 256,
+    "resolution_m": 10,
+    "window_km2": 6.55
+  },
+  {
+    "class": "Wetland",
+    "match_pct": 0.0,
+    "image": "validation_Wetland_2026.png",
+    "year": 2026,
+    "class_fraction": 0.008,
+    "bbox": [
+      77.61395,
+      13.15052,
+      77.63695,
+      13.17351
+    ],
+    "window_px": 256,
+    "resolution_m": 10,
+    "window_km2": 6.55
+  },
+  {
+    "class": "Urban/Built-up",
+    "match_pct": 99.9,
+    "image": "validation_Urban_Built-up_2026.png",
+    "year": 2026,
+    "class_fraction": 0.995,
+    "bbox": [
+      77.59096,
+      13.01253,
+      77.61395,
+      13.03553
+    ],
+    "window_px": 256,
+    "resolution_m": 10,
+    "window_km2": 6.55
+  }
+]

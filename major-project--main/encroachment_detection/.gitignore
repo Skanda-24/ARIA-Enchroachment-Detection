@@ -1,0 +1,50 @@
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# --- Node / Electron ---
+node_modules/
+frontend/dist/
+frontend/out/
+
+# --- Large generated data (regenerate via setup scripts, not committed) ---
+data/raw/landsat/*.tif
+data/raw/sentinel1/*.tif
+data/raw/sentinel2/*.tif
+data/raw/lulc/*
+!data/raw/lulc/.gitkeep
+data/raw/boundaries/*
+!data/raw/boundaries/.gitkeep
+data/processed/patches/**
+data/processed/masks/*.npy
+data/processed/*.npy
+data/outputs/predictions/*.tif
+data/outputs/change_maps/*.tif
+
+# Keep a handful of small demo artifacts for repo inspectability:
+!data/outputs/encroachment_stats.json
+!data/outputs/encroachment_stats.csv
+!data/outputs/explainability/
+!data/outputs/validation/
+!data/SOURCES.md
+
+# --- Trained model weights (regenerate via train.py / classification.py) ---
+models/checkpoints/*.pth
+models/saved/*.pth
+models/saved/*.pkl
+
+# --- MediaPipe downloaded model ---
+models/hand_landmarker.task
+
+# --- Logs / local env markers ---
+*.log
+setup/.python_path
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
